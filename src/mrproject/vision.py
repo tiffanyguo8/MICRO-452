@@ -160,7 +160,7 @@ def video_hough_circles() -> None:
                 cv2.putText(image, str(x) + ", " + str(y),
                 (x, y), cv2.FONT_HERSHEY_SIMPLEX,
                 0.5, (0, 255, 0), 2)
-        
+
         cv2.imshow("webcam", image)
         
         if cv2.waitKey(1) == ord('x'):
@@ -183,100 +183,6 @@ def hough_circles(image) -> list[int]:
 
 class MarkerNotFoundError(Exception):
     pass
-
-# returns 192 x 108 matrix with -1 for pixels with objects and 0 for empty pixels (that thymio can travel to)
-# also returns the [x, y] coordinates of thymio and goal
-# @param clearance: # of pixels to increase circle obstacle radius by. use a value less than 100
-'''def get_occupancy_grid(image, clearance: int) ->tuple[np.ndarray, list[list[int]]]:
-    # get pixel width and height of frame for setting hough circle parameters
-    w = image.shape[1]
-    h = image.shape[0]
-
-    # get circles
-    obstacles = hough_circles(image)
-
-    # create 1920 x 1080 array and initialize every pixel to 0 (false)
-    mask = np.zeros((h, w), dtype=bool)
-
-    # turn pixels within obstacle circles to 1 (true)
-    for circle in obstacles:
-        cx = circle[0]
-        cy = circle[1]
-        r = circle[2] + clearance
-        ys, xs = np.ogrid[0:h, 0:w]
-        mask |= ((xs - cx)**2 + (ys - cy)**2 <= r**2)
-
-    # get aruco codes at four corners
-    aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
-    aruco_params = cv2.aruco.DetectorParameters()
-    detector = cv2.aruco.ArucoDetector(aruco_dict, aruco_params)
-    corners, id, rejected = detector.detectMarkers(image)
-
-    # get the coordinate of the center of each aruco
-    # id 0 = bottom right
-    # id 1 = bottom left
-    # id 2 = top left
-    # id 3 = top right
-
-    if id is not None:
-        try:
-            idx = list(id.flatten()).index(0)
-            pts = corners[idx].reshape((4,2))
-            (tl, tr, br, bl) = pts
-            br_cX = int((tl[0] + br[0]) / 2.0)
-            br_cY = int((tl[1] + br[1]) / 2.0)
-            br_cY = h - br_cY
-
-            idx = list(id.flatten()).index(1)
-            pts = corners[idx].reshape((4,2))
-            (tl, tr, br, bl) = pts
-            bl_cX = int((tl[0] + br[0]) / 2.0)
-            bl_cY = int((tl[1] + br[1]) / 2.0)
-            bl_cY = h - bl_cY
-
-            idx = list(id.flatten()).index(2)
-            pts = corners[idx].reshape((4,2))
-            (tl, tr, br, bl) = pts
-            tl_cX = int((tl[0] + br[0]) / 2.0)
-            tl_cY = int((tl[1] + br[1]) / 2.0)
-            tl_cY = h - tl_cY
-
-            idx = list(id.flatten()).index(3)
-            pts = corners[idx].reshape((4,2))
-            (tl, tr, br, bl) = pts
-            tr_cX = int((tl[0] + br[0]) / 2.0)
-            tr_cY = int((tl[1] + br[1]) / 2.0)
-            tr_cY = h - tr_cY
-        except:
-            raise MarkerNotFoundError("Four corners not detected in image.")
-
-        try:
-            idx = list(id.flatten()).index(28)
-            pts = corners[idx].reshape((4,2))
-            (tl, tr, br, bl) = pts
-            thymio_x = int((tl[0] + br[0]) / 2.0)
-            thymio_y = int((tl[1] + br[1]) / 2.0)
-
-            dx = tr[0] - tl[0]
-            dy = tr[1] - tl[1]
-            heading = math.atan2(-dy, dx)   # flip y: image y points down
-
-            thymio_position = (thymio_y // 10, thymio_x // 10, heading)    # (row, col)
-        except:
-            raise MarkerNotFoundError("Thymio not detected in image.")
-
-        try:
-            idx = list(id.flatten()).index(8)
-            pts = corners[idx].reshape((4,2))
-            (tl, tr, br, bl) = pts
-            goal_x = int((tl[0] + br[0]) / 2.0)
-            goal_y = int((tl[1] + br[1]) / 2.0)
-            goal_position = (goal_y // 10, goal_x // 10)          # (row, col)
-        except:
-            raise MarkerNotFoundError("Goal not detected in image.")
-    else:
-        raise class MarkerNotFoundError(Exception):
-    pass'''
 
 # 1. returns 192 x 108 matrix with -1 for pixels with objects and 0 for empty pixels (that thymio can travel to)
 # 2. returns the [x, y] coordinates of the goal aruco code
@@ -346,7 +252,7 @@ def get_occupancy_grid(image, clearance: int) ->tuple[np.ndarray, list[list[int]
             tr_cY = int((tl[1] + br[1]) / 2.0)
             tr_cY = h - tr_cY
         except:
-            raise MarkerNotFoundError("Four corners not detected in image.")
+            return None, None, None, False
 
         try:
             idx = list(id.flatten()).index(28)
@@ -372,7 +278,7 @@ def get_occupancy_grid(image, clearance: int) ->tuple[np.ndarray, list[list[int]
             goal_y = int((tl[1] + br[1]) / 2.0)
             goal_position = (goal_y // 10, goal_x // 10)          # (row, col)
         except:
-            raise MarkerNotFoundError("No Aruco markers detected in image.")
+            goal_position = None
 
     # set all coordinates outside of aruco corners to -1
     pts = np.array([[tl_cX, h - tl_cY], [tr_cX, h - tr_cY], [br_cX, h - br_cY], [bl_cX, h - bl_cY]], dtype=np.int32)
