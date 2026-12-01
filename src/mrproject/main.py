@@ -6,9 +6,10 @@ from mrproject import vision
 from mrproject import navigation
 from mrproject import kalman
 from mrproject import localization
-from tdmclient import ClientAsync
+from tdmclient import ClientAsync, aw
 from tdmclient.clientasync import NodeLockError
 import os, sys
+import asyncio
 
 
 # def test() -> None:
@@ -108,83 +109,72 @@ import os, sys
 #     cap.release()
 #     cv2.destroyAllWindows()
 
-async def main_nav(client) -> None:
-
-    #client = ClientAsync()
-    node = await client.wait_for_node()  
-    await node.lock()  
-    await node.wait_for_variables({"motor.left.speed", "motor.right.speed"})  
-    print("node locked")
+async def main_nav() -> None:
+    client = ClientAsync()
+    global node
+    node = aw(client.wait_for_node())
+    aw(node.lock())
+    print("node locked :D")
+    aw(node.wait_for_variables({"motor.right.speed"}))
+    print("right")
+    aw(node.wait_for_variables({"motor.left.speed"}))
+    print("left")
+    aw(node.watch(variables=True))
+    print("after the await node.wait_for_variables")
     
-    state = "INIT"
-    resolution = 10
-    cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
-
-    if not cap.isOpened():  
-        print("Cannot open camera")  
-        await node.unlock()  
-        return
-
-    pos_est = None
-    P = np.diag([1.0, 1.0, 0.001])  # Initial covariance matrix
-
-    Map = None
-    path = None
-
+    cap = None
     try:
+        print("in the try")
+           # <-- abonnement aux variables  
+        print(list(node.var.keys()))
+        # await asyncio.wait_for(  
+        #     node.wait_for_variables(),  
+        #     timeout=5,  
+        # )
+        
+        
+
+        cap = cv2.VideoCapture(0)
+        if not cap.isOpened():
+            print("Cannot open camera")
+            return
+
+        state = "INIT"
+        resolution = 10
+        pos_est = None
+        P = np.diag([1.0, 1.0, 0.001])
+        Map = None
+        path = None
+
         while True:
-
             ret, frame = cap.read()
-
             if not ret:
                 print("Cannot capture image. Exiting")
                 break
 
-
-            # 2. STATE MACHINE
             if state == "INIT":
-                Map, SearchGoal, SearchStart, detected = (
-                    vision.get_occupancy_grid(frame, 0)
-                )
+                Map, SearchGoal, SearchStart, detected = vision.get_occupancy_grid(frame, 0)
                 old_cam_meas = SearchStart
-
-                pos_est = np.array([
-                    SearchStart[0],
-                    SearchStart[1],
-                    SearchStart[2],  # Assuming initial heading is 0
-                ])
+                pos_est = np.array([SearchStart[0], SearchStart[1], SearchStart[2]])
                 P = np.diag([1.0, 1.0, 0.001])
-
                 state = "PLAN"
 
             elif state == "PLAN":
-                path = navigation.nav(
-                    Map, SearchStart, SearchGoal, resolution
-                    )
-                if path:
-                    state = "MOVE"
-                else:
-                    state = "ERROR"
+                path = navigation.nav(Map, SearchStart, SearchGoal, resolution)
+                state = "MOVE" if path else "ERROR"
 
             elif state == "MOVE":
-                # FILTERING 
-                l_motor_speed = node["motor.left.speed"]  
-                r_motor_speed = node["motor.right.speed"]  
-                pos_est, P = localization.update_estim(  
-                    frame, pos_est, P, l_motor_speed, r_motor_speed, old_cam_meas  
+                l_motor_speed = node["motor.left.speed"]
+                r_motor_speed = node["motor.right.speed"]
+                pos_est, P = localization.update_estim(
+                    frame, pos_est, P, l_motor_speed, r_motor_speed, old_cam_meas
                 )
-                # TODO : follow path using estimated position 
-                # pos_est cont updated
-
-                pass
+                # TODO : suivre le chemin
 
             elif state == "REPLAN":
-                # update map with new obstacles using current pos°
-
                 pass
-    
+
             elif state == "DONE":
-                # stop
                 break
 
             elif state == "ERROR":
@@ -192,23 +182,29 @@ async def main_nav(client) -> None:
                 break
 
             cv2.imshow("webcam", frame)
-                    
             if cv2.waitKey(1) == ord('x'):
                 break
-                    
-            # Laisse l'event loop tdmclient traiter les messages du robot  
-            await client.sleep(0.05)  
-    finally:  
-        # Arrêt des moteurs et libération des ressources  
-        await node.set_variables({"motor.left.target": [0], "motor.right.target": [0]})  
-        await node.unlock()  
-        cap.release()  
+
+            await client.sleep(0.05)
+
+    finally:
+        try:
+            await node.set_variables({"motor.left.target": [0],
+                                      "motor.right.target": [0]})
+        except Exception as e:
+            print("Impossible d'arrêter les moteurs :", e)
+        try:
+            await node.unlock()
+        except Exception as e:
+            print("Impossible de unlock :", e)
+        if cap is not None:
+            cap.release()
         cv2.destroyAllWindows()
 
-if __name__ == "__main__":  
-    client = ClientAsync()  
+
+if __name__ == "__main__":   
     try:  
-        client.run_async_program(lambda: main_nav(client))  
+        asyncio.run(main_nav())  
     except NodeLockError:  
         print("Verrou refusé : le robot est déjà utilisé par un autre client.")  
     except KeyboardInterrupt:  
