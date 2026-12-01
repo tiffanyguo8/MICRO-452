@@ -8,104 +8,110 @@ from mrproject import kalman
 from mrproject import localization
 
 
-def test() -> None:
-    # vision.video_hough_circles()
-    # vision.video_detect_aruco()
+# def test() -> None:
+#     # vision.video_hough_circles()
+#     # vision.video_detect_aruco()
 
-    # image = cv2.imread("/Users/tiffyg/Downloads/IMG_2404.png")
-    image = cv2.imread("/Users/tiffyg/Downloads/IMG_2432.png")
-    image = cv2.resize(image, (1920, 1080), interpolation=cv2.INTER_AREA)
-    print(vision.get_occupancy_grid(image, 1))
+#     # image = cv2.imread("/Users/tiffyg/Downloads/IMG_2404.png")
+#     image = cv2.imread("/Users/tiffyg/Downloads/IMG_2432.png")
+#     image = cv2.resize(image, (1920, 1080), interpolation=cv2.INTER_AREA)
+#     print(vision.get_occupancy_grid(image, 1))
 
-def state_machine() -> None:
-    state = "INIT"
-    resolution = 10
-    cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
-    if not cap.isOpened():
-        print("Cannot open camera")
-        exit()
+# def state_machine() -> None:
+#     state = "INIT"
+#     resolution = 10
+#     cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
+#     if not cap.isOpened():
+#         print("Cannot open camera")
+#         exit()
     
-    h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+#     h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            print("Cannot capture image. Exiting")
-            break
+#     while True:
+#         ret, frame = cap.read()
+#         if not ret:
+#             print("Cannot capture image. Exiting")
+#             break
 
-        if state == "INIT":
-            Map, SearchStart, SearchGoal = vision.get_occupancy_grid(frame, 0)
-            # img = np.where(Map == -1, 0, 255).astype(np.uint8)   # obstacle = black, free = white
-            # cv2.imwrite('/Users/tiffyg/Downloads/clearances/test.png', img)
-            state = "PLAN"
+#         if state == "INIT":
+#             Map, SearchStart, SearchGoal = vision.get_occupancy_grid(frame, 0)
+#             # img = np.where(Map == -1, 0, 255).astype(np.uint8)   # obstacle = black, free = white
+#             # cv2.imwrite('/Users/tiffyg/Downloads/clearances/test.png', img)
+#             state = "PLAN"
 
-        elif state == "PLAN":
+#         elif state == "PLAN":
 
-            # filtering
-            x, y, heading = vision.detect_aruco(frame)
+#             # filtering
+#             x, y, heading = vision.detect_aruco(frame)
             
         
 
-            #plan path with A*
-            #smooth path
-            #transfer waypoints
-            path_found = navigation.nav(Map, SearchStart, SearchGoal, resolution)
-            if path_found:
-            #     state = "MOVE"
-                print("Yay")
-            # else:
-            #     state = "ERROR"
-            # break 
+#             #plan path with A*
+#             #smooth path
+#             #transfer waypoints
+#             path_found = navigation.nav(Map, SearchStart, SearchGoal, resolution)
+#             if path_found:
+#             #     state = "MOVE"
+#                 print("Yay")
+#             # else:
+#             #     state = "ERROR"
+#             # break 
 
 
-            step = 0
-            if step == 0 : pos_est, P = SearchStart, np.diag([1.0, 1.0, 0.001])
-            step = 1
-            # add the motors' speed from sensor
-            #l_speed, r_speed = _, _
-            #pos_est, P = kalman(pos_est, l_speed, r_speed, P, dt=0.1, x_measured=SearchStart)
+#             step = 0
+#             if step == 0 : pos_est, P = SearchStart, np.diag([1.0, 1.0, 0.001])
+#             step = 1
+#             # add the motors' speed from sensor
+#             #l_speed, r_speed = _, _
+#             #pos_est, P = kalman(pos_est, l_speed, r_speed, P, dt=0.1, x_measured=SearchStart)
             
-#         #elif state == "MOVE":
-#             #follow path
-#             #get the sensors mes
+# #         #elif state == "MOVE":
+# #             #follow path
+# #             #get the sensors mes
 
-#             # if goal_reached:
-#             #     state = "DONE"
-#             # elif obstacle_detected:
-#             #     state = "OBST_DETECTED"
+# #             # if goal_reached:
+# #             #     state = "DONE"
+# #             # elif obstacle_detected:
+# #             #     state = "OBST_DETECTED"
     
-#         # elif state == "OBST_DETECTED":
-#         #     #eval if path can still followable
-#         #     if path_still_valid:
-#         #         state = "MOVE"
-#         #     else:
-#         #         state = "REPLAN"
+# #         # elif state == "OBST_DETECTED":
+# #         #     #eval if path can still followable
+# #         #     if path_still_valid:
+# #         #         state = "MOVE"
+# #         #     else:
+# #         #         state = "REPLAN"
     
-#         # elif state == "REPLAN":
-#         #     #act map
-#         #     # get act pos°
-#         #     # replan path with A*
+# #         # elif state == "REPLAN":
+# #         #     #act map
+# #         #     # get act pos°
+# #         #     # replan path with A*
 
-#         #     state = "PLAN"
+# #         #     state = "PLAN"
     
-#         # elif state == "DONE":
-#         #     #stop
-#         #     break
+# #         # elif state == "DONE":
+# #         #     #stop
+# #         #     break
 
-#         # elif state == "ERROR":
-#         #     #stop and signal pbm
-#         #     break
+# #         # elif state == "ERROR":
+# #         #     #stop and signal pbm
+# #         #     break
 
-        cv2.imshow("webcam", frame)
+#         cv2.imshow("webcam", frame)
         
         
-        if cv2.waitKey(1) == ord('x'):
-            break
+#         if cv2.waitKey(1) == ord('x'):
+#             break
         
-    cap.release()
-    cv2.destroyAllWindows()
+#     cap.release()
+#     cv2.destroyAllWindows()
 
 def main_nav() -> None:
+
+    from tdmclient import ClientAsync
+    client = ClientAsync()
+    node = await client.wait_for_node()
+    await node.lock()
+    
     state = "INIT"
     resolution = 10
     cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
@@ -128,23 +134,20 @@ def main_nav() -> None:
             print("Cannot capture image. Exiting")
             break
 
-        # 1. FILTERING
-        if pos_est is not None:
-            pos_est, P = localization.update_estim(
-                frame, pos_est, P
-            )
 
         # 2. STATE MACHINE
         if state == "INIT":
             Map, SearchStart, SearchGoal = (
                 vision.get_occupancy_grid(frame, 0)
             )
+            old_cam_meas = SearchStart
 
             pos_est = np.array([
                 SearchStart[0],
                 SearchStart[1],
-                0.0,  # Assuming initial heading is 0
+                SearchStart[2],  # Assuming initial heading is 0
             ])
+            P = np.diag([1.0, 1.0, 0.001])
 
             state = "PLAN"
 
@@ -158,6 +161,9 @@ def main_nav() -> None:
                 state = "ERROR"
 
         elif state == "MOVE":
+            # FILTERING
+            l_motor_speed, r_motor_speed = node['motor.left.speed'], node['motor.right.speed']
+            pos_est, P = localization.update_estim(frame, pos_est, P, l_motor_speed, r_motor_speed, old_cam_meas)
 
             # follow path using estimated position 
             # pos_est cont updated
