@@ -250,7 +250,12 @@ def get_occupancy_grid(image, clearance: int) ->tuple[np.ndarray, list[list[int]
             (tl, tr, br, bl) = pts
             thymio_x = int((tl[0] + br[0]) / 2.0)
             thymio_y = int((tl[1] + br[1]) / 2.0)                 # no "h - ..."
-            thymio_position = (thymio_y // 10, thymio_x // 10)    # (row, col)
+
+            dx = tr[0] - tl[0]
+            dy = tr[1] - tl[1]
+            heading = math.atan2(-dy, dx)   # flip y: image y points down
+
+            thymio_position = (thymio_y // 10, thymio_x // 10, heading)    # (row, col)
 
             idx = list(id.flatten()).index(8)
             pts = corners[idx].reshape((4,2))
