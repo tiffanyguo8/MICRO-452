@@ -1,6 +1,9 @@
-from mrproject.main import state_machine, test
-from mrproject.vision import detect_aruco 
+from mrproject.main import main_nav
 
-def main() -> None:
-    state_machine()
-    # test()
+import asyncio
+
+def run() -> None:
+    asyncio.run(main_nav())
+
+if __name__ == "__main__":
+    run()
