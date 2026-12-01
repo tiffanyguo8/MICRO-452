@@ -189,7 +189,7 @@ class MarkerNotFoundError(Exception):
 # 3. returns the [x, y, heading] of the thymio
 # 4. returns a boolean which is True if thymio is detected in image, False if not
 # @param clearance: # of pixels to increase circle obstacle radius by. use a value less than 100
-def get_occupancy_grid(image, clearance: int) ->tuple[np.ndarray, list[list[int]]]:
+def get_occupancy_grid(image, clearance= 1) ->tuple[np.ndarray, list[list[int]]]:
     # get pixel width and height of frame for setting hough circle parameters
     w = image.shape[1]
     h = image.shape[0]
@@ -201,12 +201,13 @@ def get_occupancy_grid(image, clearance: int) ->tuple[np.ndarray, list[list[int]
     mask = np.zeros((h, w), dtype=bool)
 
     # turn pixels within obstacle circles to 1 (true)
-    for circle in obstacles:
-        cx = circle[0]
-        cy = circle[1]
-        r = circle[2] + clearance
-        ys, xs = np.ogrid[0:h, 0:w]
-        mask |= ((xs - cx)**2 + (ys - cy)**2 <= r**2)
+    if obstacles is not None:
+        for circle in obstacles:
+            cx = circle[0]
+            cy = circle[1]
+            r = circle[2] + clearance
+            ys, xs = np.ogrid[0:h, 0:w]
+            mask |= ((xs - cx)**2 + (ys - cy)**2 <= r**2)
 
     # get aruco codes at four corners
     aruco_dict = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
@@ -296,12 +297,12 @@ def get_occupancy_grid(image, clearance: int) ->tuple[np.ndarray, list[list[int]
     # img = np.where(reduced_grid == -1, 0, 255).astype(np.uint8)   # obstacle = black, free = white
     # cv2.imwrite('/Users/tiffyg/Downloads/clearances/goal.png', img)
 
-    img = np.where(reduced_grid == -1, 0, 255).astype(np.uint8)   # obstacle = black, free = white
-    img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)                   # convert to color
+    # img = np.where(reduced_grid == -1, 0, 255).astype(np.uint8)   # obstacle = black, free = white
+    # img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)                   # convert to color
 
-    img[thymio_position[0], thymio_position[1]] = (0, 0, 255)   # red
-    img[goal_position[0], goal_position[1]] = (0, 255, 0)       # green
+    # img[thymio_position[0], thymio_position[1]] = (0, 0, 255)   # red
+    # img[goal_position[0], goal_position[1]] = (0, 255, 0)       # green
 
-    cv2.imwrite('/Users/tiffyg/Downloads/clearances/goal.png', img)
+    # cv2.imwrite('/Users/tiffyg/Downloads/clearances/goal.png', img)
     
     return reduced_grid, goal_position, thymio_position, thymio_detected
