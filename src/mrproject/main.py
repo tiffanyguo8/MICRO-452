@@ -4,7 +4,8 @@ from matplotlib import pyplot as plt
 import time
 from mrproject import vision
 from mrproject import navigation
-from kalman import *
+from mrproject import kalman
+from mrproject import localization
 
 
 def test() -> None:
@@ -61,8 +62,8 @@ def state_machine() -> None:
             if step == 0 : pos_est, P = SearchStart, np.diag([1.0, 1.0, 0.001])
             step = 1
             # add the motors' speed from sensor
-            l_speed, r_speed = _, _
-            pos_est, P = kalman(pos_est, l_speed, r_speed, P, dt=0.1, x_measured=SearchStart)
+            #l_speed, r_speed = _, _
+            #pos_est, P = kalman(pos_est, l_speed, r_speed, P, dt=0.1, x_measured=SearchStart)
             
 #         #elif state == "MOVE":
 #             #follow path
@@ -104,4 +105,85 @@ def state_machine() -> None:
     cap.release()
     cv2.destroyAllWindows()
 
+def main_nav() -> None:
+    state = "INIT"
+    resolution = 10
+    cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
 
+    if not cap.isOpened():
+        print("Cannot open camera")
+        return
+
+    pos_est = None
+    P = np.diag([1.0, 1.0, 0.001])  # Initial covariance matrix
+
+    Map = None
+    path = None
+
+    while True:
+
+        ret, frame = cap.read()
+
+        if not ret:
+            print("Cannot capture image. Exiting")
+            break
+
+        # 1. FILTERING
+        if pos_est is not None:
+            pos_est, P = localization.update_estim(
+                frame, pos_est, P
+            )
+
+        # 2. STATE MACHINE
+        if state == "INIT":
+            Map, SearchStart, SearchGoal = (
+                vision.get_occupancy_grid(frame, 0)
+            )
+
+            pos_est = np.array([
+                SearchStart[0],
+                SearchStart[1],
+                0.0,  # Assuming initial heading is 0
+            ])
+
+            state = "PLAN"
+
+        elif state == "PLAN":
+            path = navigation.nav(
+                Map, SearchStart, SearchGoal, resolution
+                )
+            if path:
+                state = "MOVE"
+            else:
+                state = "ERROR"
+
+        elif state == "MOVE":
+
+            # follow path using estimated position 
+            # pos_est cont updated
+
+            pass
+
+        elif state == "REPLAN":
+            # update map with new obstacles using current pos°
+
+            pass
+  
+        elif state == "DONE":
+            # stop
+            break
+
+        elif state == "ERROR":
+            print("Error: No path found or other issue.")
+            break
+
+        cv2.imshow("webcam", frame)
+                
+        if cv2.waitKey(1) == ord('x'):
+            break
+                
+    cap.release()
+    cv2.destroyAllWindows()
+
+if __name__ == "__main__":
+    main_nav()
