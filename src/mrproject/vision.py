@@ -160,7 +160,7 @@ def video_hough_circles() -> None:
                 cv2.putText(image, str(x) + ", " + str(y),
                 (x, y), cv2.FONT_HERSHEY_SIMPLEX,
                 0.5, (0, 255, 0), 2)
-
+        
         cv2.imshow("webcam", image)
         
         if cv2.waitKey(1) == ord('x'):
@@ -187,7 +187,7 @@ class MarkerNotFoundError(Exception):
 # returns 192 x 108 matrix with -1 for pixels with objects and 0 for empty pixels (that thymio can travel to)
 # also returns the [x, y] coordinates of thymio and goal
 # @param clearance: # of pixels to increase circle obstacle radius by. use a value less than 100
-def get_occupancy_grid(image, clearance: int) ->tuple[np.ndarray, list[list[int]]]:
+'''def get_occupancy_grid(image, clearance: int) ->tuple[np.ndarray, list[list[int]]]:
     # get pixel width and height of frame for setting hough circle parameters
     w = image.shape[1]
     h = image.shape[0]
@@ -276,7 +276,7 @@ def get_occupancy_grid(image, clearance: int) ->tuple[np.ndarray, list[list[int]
             raise MarkerNotFoundError("Goal not detected in image.")
     else:
         raise class MarkerNotFoundError(Exception):
-    pass
+    pass'''
 
 # 1. returns 192 x 108 matrix with -1 for pixels with objects and 0 for empty pixels (that thymio can travel to)
 # 2. returns the [x, y] coordinates of the goal aruco code

@@ -1,8 +1,9 @@
 import numpy as np
+from pathlib import Path
 
 L = 93
 
-M = np.load('M.npy')
+M = np.load(Path(__file__).parent / "M.npy")
 R = np.diag([0.01, 0.01, 1e-5]) #arbitrary values, very low because close to noiseless
 
 def wrap_angle(a):
