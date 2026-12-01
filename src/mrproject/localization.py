@@ -1,22 +1,36 @@
 from mrproject import kalman
 from mrproject import vision
+import numpy as np
 
-def update_estim(frame, pos_est, P, dt=0.1):
+THRESHOLD = 5 # 5cm
+
+def update_estim(frame, pos_est, P, l_motor_speed, r_motor_speed, old_cam_meas, dt=0.1):
     """
     Update robot state estimation using vision and odometry
     """
-    x_mes, y_mes, heading_mes = vision.detect_aruco(frame)
+    x_old, y_old, heading_old = old_cam_meas
+    x_meas, y_meas, heading_meas = vision.detect_aruco(frame)
 
-    # get motor speeds from sensors
-    #l_speed, r_speed = get_motors_speed()  
+    if np.linalg.norm([x_meas, y_meas] - [x_old, y_old]) > THRESHOLD:
+        return 
+    elif [x_meas, y_meas]==[x_old, y_old]:
+        x_measured = None
+    else: 
+        x_measured = np.array([x_meas, y_meas, heading_meas])
+
+    # elif measurement:
+    #     x_measured = np.array([x_meas, y_meas, heading_meas])
+    # else: 
+    #     x_measured = None
+
 
     # update Kalman filter
     pos_est, P = kalman(
         pos_est, 
-        # l_speed, 
-        # r_speed, 
+        l_motor_speed, 
+        r_motor_speed, 
         P, 
         dt=dt, 
-        x_measured=(x_mes, y_mes, heading_mes)
+        x_measured=x_measured
     )
     return pos_est, P
