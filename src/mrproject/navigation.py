@@ -131,7 +131,7 @@ def grid_to_world(path, resolution, origin_x, origin_y):
         # rows aug towards bottom, cols aug towards right, in cart frame, so does our frame
         # center of each cell avoid center of robot neer lim of cells
         x = origin_x + (col + 0.5) * resolution
-        y = origin_y - (row + 0.5) * resolution
+        y = origin_y + (row + 0.5) * resolution
         waypoints.append((x, y))
     return waypoints
 
@@ -148,6 +148,6 @@ def nav(map_grid, S, G, resolution):
     else:
         print("No path found with A*")
 
-    #waypoints = grid_to_world(path, resolution, 0, 0)
-    return path#, map_grid
+    waypoints = grid_to_world(path, resolution, 0, 0)
+    return waypoints
     
