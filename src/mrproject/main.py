@@ -10,6 +10,8 @@ from tdmclient import ClientAsync, aw
 from tdmclient.clientasync import NodeLockError
 import os, sys
 import asyncio
+from mrproject.thymio_control import Trajectory, PurePursuitController
+from mrproject.thymio_control import DifferentialDrive
 
 def test() -> None:
     # vision.video_hough_circles()
@@ -82,6 +84,13 @@ async def main_nav() -> None:
         Map = None
         path = None
 
+        #controller initialisation & magic number
+        controller = PurePursuitController()
+        controller.reset()
+        drive = DifferentialDrive()
+        #Lwheel = 0.093 #m
+        #rwheel = 0.043/2 #m
+
         while True:
             ret, frame = cap.read()
             if not ret:
@@ -99,6 +108,7 @@ async def main_nav() -> None:
                 pos_est = np.array([x, y, heading])
                 P = np.diag([1.0, 1.0, 0.001])
                 # print('pos_est : ', pos_est)
+
                 state = "PLAN"
 
             elif state == "PLAN":
@@ -117,6 +127,23 @@ async def main_nav() -> None:
                 )
                 # print('motors\' speed',l_motor_speed, r_motor_speed)
                 # TODO : suivre le chemin
+                traj = Trajectory(path)
+                command = controller.compute(pos_est, traj)
+
+                if command.finished == True:
+                    state = "DONE"
+                    pass
+                
+                v, omega = drive.clamp_twist(command.v, command.omega)
+                vl, vr = drive.wheel_speeds(v, omega)
+
+                await node.set_variables({
+                    "motor.left.target":  [drive.aseba_speed(vl)],
+                    "motor.right.target": [drive.aseba_speed(vr)],
+                })
+
+                
+                
 
             elif state == "REPLAN":
                 pass
