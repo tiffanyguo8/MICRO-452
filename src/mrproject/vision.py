@@ -181,9 +181,6 @@ def hough_circles(image) -> list[int]:
 
     return circles
 
-class MarkerNotFoundError(Exception):
-    pass
-
 # 1. returns 192 x 108 matrix with -1 for pixels with objects and 0 for empty pixels (that thymio can travel to)
 # 2. returns the [x, y] coordinates of the goal aruco code
 # 3. returns the [x, y, heading] of the thymio
@@ -222,6 +219,8 @@ def get_occupancy_grid(image, clearance= 1) ->tuple[np.ndarray, list[list[int]]]
     # id 3 = top right
 
     thymio_detected = True
+
+    if id is None: return None, None, None, False
 
     if id is not None:
         try:
