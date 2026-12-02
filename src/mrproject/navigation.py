@@ -72,6 +72,7 @@ def grid_search_oct(map_grid, S, G):
         explored.add(current_pos)
         
         if current_pos == G: # if G goal is marked
+            print('break')
             break
 
         # Get neighbors (up, down, left, right)
@@ -102,7 +103,7 @@ def grid_search_oct(map_grid, S, G):
                     else: # Straight movement
                         move_cost = 1
 
-                    tentative_g_cost = current_g_cost + move_cost  + map_grid[neighbor[0], neighbor[1]]
+                    tentative_g_cost = current_g_cost + move_cost  + map_grid[neighbor[0], neighbor[1]]  
 
                     if neighbor not in g_costs or tentative_g_cost < g_costs[neighbor]:
                         g_costs[neighbor] = tentative_g_cost
@@ -131,7 +132,7 @@ def grid_to_world(path, resolution, origin_x, origin_y):
         # rows aug towards bottom, cols aug towards right, in cart frame, so does our frame
         # center of each cell avoid center of robot neer lim of cells
         x = origin_x + (col + 0.5) * resolution
-        y = origin_y + (row + 0.5) * resolution
+        y = origin_y - (row + 0.5) * resolution
         waypoints.append((x, y))
     return waypoints
 
@@ -142,12 +143,13 @@ def nav(map_grid, S, G, resolution):
     path, explored, operation_count = grid_search_oct(map_grid, S, G)
 
     if path :
-        # print("Path length =", len(path)-1, "\n", path)
+        print("Path length =", len(path)-1, "\n", path)
         # print("Length explored:", len(explored))
         display_map(map_grid, path, S, G, explored)
+        waypoints = grid_to_world(path, resolution, 0, 0)
     else:
+        waypoints = []
         print("No path found with A*")
 
-    waypoints = grid_to_world(path, resolution, 0, 0)
-    return waypoints
+    return waypoints, map_grid
     

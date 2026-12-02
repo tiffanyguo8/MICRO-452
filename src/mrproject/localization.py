@@ -11,7 +11,8 @@ def update_estim(frame, pos_est, P, l_motor_speed, r_motor_speed, old_cam_meas, 
     x_old, y_old, heading_old = old_cam_meas
     x_meas, y_meas, heading_meas = vision.detect_aruco(frame)
 
-    if np.linalg.norm([x_meas, y_meas] - [x_old, y_old]) > THRESHOLD:
+    if np.linalg.norm(np.array([x_meas, y_meas]) - np.array([x_old, y_old])) > THRESHOLD:
+        print('kidnapping')
         return 
     elif [x_meas, y_meas]==[x_old, y_old]:
         x_measured = None
@@ -25,7 +26,7 @@ def update_estim(frame, pos_est, P, l_motor_speed, r_motor_speed, old_cam_meas, 
 
 
     # update Kalman filter
-    pos_est, P = kalman(
+    pos_est, P = kalman.kalman(
         pos_est, 
         l_motor_speed, 
         r_motor_speed, 

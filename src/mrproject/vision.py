@@ -265,7 +265,7 @@ def get_occupancy_grid(image, clearance= 1) ->tuple[np.ndarray, list[list[int]]]
             dy = tr[1] - tl[1]
             heading = math.atan2(-dy, dx)   # flip y: image y points down
 
-            thymio_position = (thymio_y // 10, thymio_x // 10, heading)    # (row, col)
+            thymio_position = (thymio_y // 10, thymio_x // 10, heading)    # (row, col) !!! maybe take away the heading bc not needed here 
         except:
             thymio_position = None
             thymio_detected = False
