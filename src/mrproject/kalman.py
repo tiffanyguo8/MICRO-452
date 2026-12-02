@@ -23,6 +23,7 @@ def kalman(x_old, v_r, v_l, P_old, dt, M=M, R=R, x_measured=None):
     # M in (mm/s)^2
     # R and P in diag(mm^2, mm^2, rad^2)
     # All arrays should be NumPy arrays of floats
+    print('kalman')
     x, y, theta = x_old[0], x_old[1], x_old[2]
     G = np.array([[np.cos(theta) * dt / 2, np.cos(theta) * dt / 2], 
                   [np.sin(theta) * dt / 2, np.sin(theta) * dt / 2], 

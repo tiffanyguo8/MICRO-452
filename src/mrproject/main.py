@@ -11,122 +11,57 @@ from tdmclient.clientasync import NodeLockError
 import os, sys
 import asyncio
 
+def test() -> None:
+    # vision.video_hough_circles()
+    # vision.video_detect_aruco()
 
-# def test() -> None:
-#     # vision.video_hough_circles()
-#     # vision.video_detect_aruco()
-
-#     # image = cv2.imread("/Users/tiffyg/Downloads/IMG_2404.png")
-#     image = cv2.imread("/Users/tiffyg/Downloads/IMG_2432.png")
-#     image = cv2.resize(image, (1920, 1080), interpolation=cv2.INTER_AREA)
-#     print(vision.get_occupancy_grid(image, 1))
-
-# def state_machine() -> None:
-#     state = "INIT"
-#     resolution = 10
-#     cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
-#     if not cap.isOpened():
-#         print("Cannot open camera")
-#         exit()
+    # image = cv2.imread("/Users/tiffyg/Downloads/IMG_2404.png")
     
-#     h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    
-#     while True:
-#         ret, frame = cap.read()
-#         if not ret:
-#             print("Cannot capture image. Exiting")
-#             break
+    # while True:
+    #     cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
+    #     if not cap.isOpened():
+    #         print("Cannot open camera")
+    #         exit()
 
-#         if state == "INIT":
-#             Map, SearchStart, SearchGoal = vision.get_occupancy_grid(frame, 0)
-#             # img = np.where(Map == -1, 0, 255).astype(np.uint8)   # obstacle = black, free = white
-#             # cv2.imwrite('/Users/tiffyg/Downloads/clearances/test.png', img)
-#             state = "PLAN"
+    #     ret, frame = cap.read()
+    #     grid, goal, thymio, _ = vision.get_occupancy_grid(frame, 1)
+    #     if grid is not None:
+    #         img = np.where(grid == -1, 0, 255).astype(np.uint8)
+    #         img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+    #         if goal is not None:
+    #             cv2.circle(img, (int(goal[1]), int(goal[0])), 5, (0, 255, 0), -1)      # green
 
-#         elif state == "PLAN":
+    #         if thymio is not None:
+    #             cv2.circle(img, (int(thymio[1]), int(thymio[0])), 5, (0, 0, 255), -1)  # red
 
-#             # filtering
-#             x, y, heading = vision.detect_aruco(frame)
-            
+    #         cv2.imshow("occupancy grid", img)
+    #     else:
+    #         cv2.imshow("camera image", frame)
+
+    #     if cv2.waitKey(1) == ord('x'):
+    #                 break
         
+    # cap.release()
+    # cv2.destroyAllWindows()
 
-#             #plan path with A*
-#             #smooth path
-#             #transfer waypoints
-#             path_found = navigation.nav(Map, SearchStart, SearchGoal, resolution)
-#             if path_found:
-#             #     state = "MOVE"
-#                 print("Yay")
-#             # else:
-#             #     state = "ERROR"
-#             # break 
+    vision.video_hough_circles()
 
-
-#             step = 0
-#             if step == 0 : pos_est, P = SearchStart, np.diag([1.0, 1.0, 0.001])
-#             step = 1
-#             # add the motors' speed from sensor
-#             #l_speed, r_speed = _, _
-#             #pos_est, P = kalman(pos_est, l_speed, r_speed, P, dt=0.1, x_measured=SearchStart)
-            
-# #         #elif state == "MOVE":
-# #             #follow path
-# #             #get the sensors mes
-
-# #             # if goal_reached:
-# #             #     state = "DONE"
-# #             # elif obstacle_detected:
-# #             #     state = "OBST_DETECTED"
-    
-# #         # elif state == "OBST_DETECTED":
-# #         #     #eval if path can still followable
-# #         #     if path_still_valid:
-# #         #         state = "MOVE"
-# #         #     else:
-# #         #         state = "REPLAN"
-    
-# #         # elif state == "REPLAN":
-# #         #     #act map
-# #         #     # get act pos°
-# #         #     # replan path with A*
-
-# #         #     state = "PLAN"
-    
-# #         # elif state == "DONE":
-# #         #     #stop
-# #         #     break
-
-# #         # elif state == "ERROR":
-# #         #     #stop and signal pbm
-# #         #     break
-
-#         cv2.imshow("webcam", frame)
-        
-        
-#         if cv2.waitKey(1) == ord('x'):
-#             break
-        
-#     cap.release()
-#     cv2.destroyAllWindows()
 
 async def main_nav() -> None:
+    print('connecting robot')
     client = ClientAsync()
     global node
     node = aw(client.wait_for_node())
     aw(node.lock())
-    print("node locked :D")
     aw(node.wait_for_variables({"motor.right.speed"}))
-    print("right")
     aw(node.wait_for_variables({"motor.left.speed"}))
-    print("left")
     aw(node.watch(variables=True))
-    print("after the await node.wait_for_variables")
+    print('robot connected')
     
     cap = None
     try:
-        print("in the try")
            # <-- abonnement aux variables  
-        print(list(node.var.keys()))
+        # print(list(node.var.keys()))
         # await asyncio.wait_for(  
         #     node.wait_for_variables(),  
         #     timeout=5,  
@@ -138,11 +73,12 @@ async def main_nav() -> None:
         if not cap.isOpened():
             print("Cannot open camera")
             return
+        print('camera opened')
 
         state = "INIT"
         resolution = 10
-        pos_est = None
-        P = np.diag([1.0, 1.0, 0.001])
+        # pos_est = None
+        # P = np.diag([1.0, 1.0, 0.001])
         Map = None
         path = None
 
@@ -153,22 +89,33 @@ async def main_nav() -> None:
                 break
 
             if state == "INIT":
+                print('current state : INIT')
                 Map, SearchGoal, SearchStart, detected = vision.get_occupancy_grid(frame, 0)
-                old_cam_meas = SearchStart
-                pos_est = np.array([SearchStart[0], SearchStart[1], SearchStart[2]])
+                # print('search start', SearchStart)
+                x, y, heading = vision.detect_aruco(frame)
+                # print('occupancy innit')
+                old_cam_meas = (x, y, heading)
+                # pos_est = np.array([SearchStart[0], SearchStart[1], SearchStart[2]])
+                pos_est = np.array([x, y, heading])
                 P = np.diag([1.0, 1.0, 0.001])
+                # print('pos_est : ', pos_est)
                 state = "PLAN"
 
             elif state == "PLAN":
-                path = navigation.nav(Map, SearchStart, SearchGoal, resolution)
+                print('current state : PLAN')
+                path, map_grid = navigation.nav(Map, SearchStart[:-1], SearchGoal, resolution) ### Why return heading ?
+                print('path computed !')
+                # navigation.display_map(map_grid, path, SearchStart[:-1], SearchGoal, None)
                 state = "MOVE" if path else "ERROR"
 
             elif state == "MOVE":
+                print("current state : MOVE")
                 l_motor_speed = node["motor.left.speed"]
                 r_motor_speed = node["motor.right.speed"]
                 pos_est, P = localization.update_estim(
                     frame, pos_est, P, l_motor_speed, r_motor_speed, old_cam_meas
                 )
+                # print('motors\' speed',l_motor_speed, r_motor_speed)
                 # TODO : suivre le chemin
 
             elif state == "REPLAN":
@@ -210,4 +157,5 @@ if __name__ == "__main__":
     except KeyboardInterrupt:  
         pass  
     finally:  
+        print('finally')
         os._exit(0)   # tue le thread réseau de tdmclient
