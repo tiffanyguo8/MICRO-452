@@ -168,7 +168,7 @@ def display_path_only(map_grid, path, start, goal, thymio=None):
 
     # Affichage du chemin A*
     if path is not None and len(path) > 0:
-        print('path 0 : ',path[0], np.shape(path), path)
+        # print('path 0 : ',path[0], np.shape(path), path)
         points = np.array(
             [[col, row] for row, col in path],
             dtype=np.int32

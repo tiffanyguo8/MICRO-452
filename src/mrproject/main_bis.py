@@ -64,7 +64,7 @@ def test() -> None:
     # vision.video_detect_aruco()
 
 
-async def main_nav() -> None:
+async def main_nav_bis() -> None:
     print('connecting robot')
     client = ClientAsync()
     global node
@@ -91,6 +91,7 @@ async def main_nav() -> None:
             print("Cannot open camera")
             return
         print('camera opened')
+        print('Bon main')
 
         state = "INIT"
         resolution = RES
@@ -99,9 +100,9 @@ async def main_nav() -> None:
         Map = None
         path_real = None
         path_cells = None
-        img_detected = None
-        thymio_detected = None
-        markers = None
+        img_detected = False
+        thymio_detected = False
+        markers = []
 
         #controller initialisation & magic number
         controller = PurePursuitController()
@@ -111,23 +112,25 @@ async def main_nav() -> None:
         #rwheel = 0.043/2 #m
         # step = 0
         while True:
-        # while step < 10:
+        # while step < 50:
         #     step+=1
             ret, frame = cap.read()
             if not ret:
-                print("Cannot capture image. Exiting")
-                break
+                print("Cannot capture image")
+                continue
 
             if state == "INIT":
                 print('current state : INIT')
-                while img_detected is False:
+                while img_detected is False or len(markers)<6:
+                    ret, frame = cap.read()
                     markers, img_detected = vision_bis.detect_markers(frame)
-                    Map, SearchGoal = vision_bis.get_grid_and_goal(frame, markers, clearance=0)
+                    print(len(markers))
+                    Map, SearchGoal = vision_bis.get_grid_and_goal(frame, markers, clearance=100)
                     await client.sleep(0.1)
                 if Map is None or SearchGoal is None:
                     print("INIT: marqueurs 0/1/2/3 ou 8 non detectes")
                     state = "ERROR"
-                SearchStart = vision_bis.get_thymio_position(frame, markers)
+                SearchStart, _ = vision_bis.get_thymio_position(markers)
                 if SearchStart is None:
                     print("INIT: thymio non detecte")
                     state = "ERROR"
@@ -148,7 +151,7 @@ async def main_nav() -> None:
                 path_cells, path_real, map_grid = navigation.nav(Map, S, G, resolution) 
                 print('path computed !')
                 # navigation.display_map(map_grid, path, SearchStart[:-1], SearchGoal, None)
-                #navigation.display_path_only(Map, path_cells, S, G, S)
+                navigation.display_path_only(Map, path_cells, S, G, S)
                 if path_real and len(path_real) >= 2:
                     traj = Trajectory(np.asarray(path_real) * PX_TO_MM * 1e-3)
                     controller.reset()
@@ -160,22 +163,29 @@ async def main_nav() -> None:
                 # print("current state : MOVE")
                 pos_meas = None
                 if t_step%4==0:
-                    _, img_detected= vision_bis.detect_markers(frame)
-                    thymio_cell, thymio_detected = vision_bis.get_thymio_position(frame, markers)
+                    markers, img_detected= vision_bis.detect_markers(frame)
+                    thymio_cell, thymio_detected = vision_bis.get_thymio_position(markers)
+                    # print(thymio_cell)
                     if not img_detected:
                         state = "LOCAL_NAV"
-                        break
+                        print('')
+                        continue
                     elif not thymio_detected:
+                        await node.set_variables({
+                            "motor.left.target":  [drive.aseba_speed(0)],
+                        "motor.right.target": [drive.aseba_speed(0)],
+                        })
                         state = "KIDNAPPING"
-                        break
-                    navigation.display_path_only(Map, path_cells, S, G, thymio_cell)
+                        continue
+                    navigation.display_path_only(Map, path_cells, S, G, thymio_cell[:-1])
+                    # navigation.display_path_only(Map, path_cells, S, G, pos_est)
                     if thymio_cell is not None:
                         pos_meas = cells_to_mm(*thymio_cell)
                 t_step+=1
                 l_motor_speed = aseba_to_mm_s(node.var["motor.left.speed"][0])
                 r_motor_speed = aseba_to_mm_s(node.var["motor.right.speed"][0])
-                print('motors speed : ', l_motor_speed, r_motor_speed)
-                print('pos_est : ', pos_est)
+                # print('motors speed : ', l_motor_speed, r_motor_speed)
+                # print('pos_est : ', pos_est)
                 pos_est, P = localization.update_estim(
                     frame, pos_est, P, r_motor_speed, l_motor_speed, pos_meas, dt=0.05
                 )
@@ -187,9 +197,9 @@ async def main_nav() -> None:
                     state = "DONE"
 
                 v, omega = drive.clamp_twist(command.v, command.omega)
-                print(v, omega)
+                # print(v, omega)
                 vl, vr = drive.wheel_speeds(v, omega)
-                print(vl, vr)
+                # print(vl, vr)
                 await node.set_variables({
                     "motor.left.target":  [drive.aseba_speed(vl)],
                     "motor.right.target": [drive.aseba_speed(vr)],
@@ -200,20 +210,17 @@ async def main_nav() -> None:
 
             elif state == "KIDNAPPING":
                 print('current state : KIDNAPPING')
-                await node.set_variables({
-                    "motor.left.target":  [drive.aseba_speed(0)],
-                    "motor.right.target": [drive.aseba_speed(0)],
-                    })
                 while not thymio_detected:
-                    thymio_cell, thymio_detected = vision_bis.get_thymio_position(frame, markers)
-                    path_cells, path_real, map_grid = navigation.nav(Map, thymio_cell, G, resolution)
+                    ret, frame = cap.read()
+                    markers, img_detected = vision_bis.detect_markers(frame)
+                    thymio_cell, thymio_detected = vision_bis.get_thymio_position(markers)
                     await client.sleep(0.1)
-                    state = "MOVE"
-                break
+                state = "INIT"
+                continue
 
             elif state == "LOCAL_NAV":
                 print('current state : LOCAL_NAV')
-                break
+                continue
 
             elif state == "DONE":
                 print('current state : DONE')
@@ -250,7 +257,8 @@ async def main_nav() -> None:
 
 if __name__ == "__main__":   
     try:  
-        asyncio.run(main_nav())  
+        print('Nous sommes dans le main_bis')
+        asyncio.run(main_nav_bis())  
     except NodeLockError:  
         print("Verrou refusé : le robot est déjà utilisé par un autre client.")  
     except KeyboardInterrupt:  

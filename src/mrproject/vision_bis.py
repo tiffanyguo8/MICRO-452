@@ -379,8 +379,8 @@ def get_grid_and_goal(image, markers, clearance=0):
         goal_position = (goal_y // 10, goal_x // 10) 
     
         # set all coordinates outside of aruco corners to -1
-        #pts = np.array([[tl_cX, h - tl_cY], [tr_cX, h - tr_cY], [br_cX, h - br_cY], [bl_cX, h - bl_cY]], dtype=np.int32)
-        pts = np.array([[tl_cX, tl_cY], [tr_cX, tr_cY], [br_cX, br_cY], [bl_cX, bl_cY]], dtype=np.int32)
+        pts = np.array([[tl_cX, h - tl_cY], [tr_cX, h - tr_cY], [br_cX, h - br_cY], [bl_cX, h - bl_cY]], dtype=np.int32)
+        #pts = np.array([[tl_cX, tl_cY], [tr_cX, tr_cY], [br_cX, br_cY], [bl_cX, bl_cY]], dtype=np.int32)
         
         region = np.zeros((h, w), dtype=np.uint8)
         cv2.fillPoly(region, [pts], 1)   # inside rectangle = 1
@@ -409,7 +409,7 @@ def get_grid_and_goal(image, markers, clearance=0):
         
         return reduced_grid, goal_position
 
-def get_thymio_pos(markers): # renvoie la position de thymio et booléen de thymio_detected
+def get_thymio_position(markers): # renvoie la position de thymio et booléen de thymio_detected
     if 28 not in markers:
         return None, False
 

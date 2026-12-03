@@ -3,6 +3,7 @@ import cv2
 from matplotlib import pyplot as plt
 import time
 from mrproject import vision
+from mrproject import vision_bis
 from mrproject import navigation
 from mrproject import kalman
 from mrproject import localization
@@ -27,6 +28,9 @@ def aseba_to_mm_s(unit):
     return float(unit) * 0.4
 
 def test() -> None:
+    # cap = cv2.VideoCapture(0)
+    # ret, frame = cap.read()
+    # vision_bis.detect_markers(frame)
     vision.video_hough_circles()
     # vision.video_detect_aruco()
 
@@ -107,9 +111,11 @@ async def main_nav() -> None:
         #Lwheel = 0.093 #m
         #rwheel = 0.043/2 #m
         # step = 0
+    
         while True:
         # while step < 10:
         #     step+=1
+
             ret, frame = cap.read()
             if not ret:
                 print("Cannot capture image. Exiting")
@@ -117,7 +123,7 @@ async def main_nav() -> None:
 
             if state == "INIT":
                 print('current state : INIT')
-                Map, SearchGoal, SearchStart, detected = vision.get_occupancy_grid(frame, 1)
+                Map, SearchGoal, SearchStart, detected = vision.get_occupancy_grid(frame, 100)
                 if Map is None or SearchStart is None or SearchGoal is None:
                     print("INIT: marqueurs 0/1/2/3, 8 ou 28 non detectes")
                     state = "ERROR"
@@ -177,8 +183,6 @@ async def main_nav() -> None:
                     "motor.left.target":  [drive.aseba_speed(vl)],
                     "motor.right.target": [drive.aseba_speed(vr)],
                 })
-
-                
             
 
             elif state == "REPLAN":
