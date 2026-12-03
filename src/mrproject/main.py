@@ -13,6 +13,19 @@ import asyncio
 from mrproject.thymio_control import Trajectory, PurePursuitController
 from mrproject.thymio_control import DifferentialDrive
 
+PX_TO_MM = 1.0   # 1 px = 1 mm -> arene 1.92 x 1.08 m (a calibrer)
+RES = 10         # px par cellule de la grille
+
+def cells_to_mm(row, col, heading):
+    """(row, col) de la grille -> (x, y) monde en mm, y vers le haut."""
+    return np.array([(col + 0.5) * RES * PX_TO_MM,
+                     -(row + 0.5) * RES * PX_TO_MM,
+                     heading])
+
+def aseba_to_mm_s(unit):
+    """Unite moteur Aseba -> mm/s (500 unites = 0.20 m/s = 200 mm/s)."""
+    return float(unit) * 0.4
+
 def test() -> None:
     vision.video_hough_circles()
     # vision.video_detect_aruco()
@@ -80,7 +93,7 @@ async def main_nav() -> None:
         print('camera opened')
 
         state = "INIT"
-        resolution = 10
+        resolution = RES
         # pos_est = None
         # P = np.diag([1.0, 1.0, 0.001])
         Map = None
@@ -105,17 +118,14 @@ async def main_nav() -> None:
             if state == "INIT":
                 print('current state : INIT')
                 Map, SearchGoal, SearchStart, detected = vision.get_occupancy_grid(frame, 0)
-                # print('search start', SearchStart)
-                # x, y, heading = vision.detect_aruco(frame)
-                # print('occupancy innit')
-                # old_cam_meas = SearchStart
-                # pos_est = np.array([SearchStart[0], SearchStart[1], SearchStart[2]])
-                pos_est = np.array([*SearchStart])
-                P = np.diag([1.0, 1.0, 0.001])
-                # print('pos_est : ', pos_est)
-                t_step = 0
-
-                state = "PLAN"
+                if Map is None or SearchStart is None or SearchGoal is None:
+                    print("INIT: marqueurs 0/1/2/3, 8 ou 28 non detectes")
+                    state = "ERROR"
+                else:
+                    pos_est = cells_to_mm(*SearchStart)
+                    P = np.diag([100.0, 100.0, 0.01])
+                    t_step = 0
+                    state = "PLAN"
 
             elif state == "PLAN":
                 print('current state : PLAN')
@@ -129,30 +139,35 @@ async def main_nav() -> None:
                 print('path computed !')
                 # navigation.display_map(map_grid, path, SearchStart[:-1], SearchGoal, None)
                 navigation.display_path_only(Map, path_cells, S, G, S)
-                state = "MOVE" if path_real else "ERROR"
+                if path_real and len(path_real) >= 2:
+                    traj = Trajectory(np.asarray(path_real) * PX_TO_MM * 1e-3)
+                    controller.reset()
+                    state = "MOVE"
+                else:
+                    state = "ERROR"
 
             elif state == "MOVE":
                 # print("current state : MOVE")
                 pos_meas = None
                 if t_step%4==0:
-                    _, _, pos_meas, _ = vision.get_occupancy_grid(frame, 0)
+                    _, _, thymio_cell, _ = vision.get_occupancy_grid(frame, 0)
+                    if thymio_cell is not None:
+                        pos_meas = cells_to_mm(*thymio_cell)
                 t_step+=1
-                l_motor_speed = node["motor.left.speed"]
-                r_motor_speed = node["motor.right.speed"]
+                l_motor_speed = aseba_to_mm_s(node.var["motor.left.speed"][0])
+                r_motor_speed = aseba_to_mm_s(node.var["motor.right.speed"][0])
                 print('motors speed : ', l_motor_speed, r_motor_speed)
                 print('pos_est : ', pos_est)
                 pos_est, P = localization.update_estim(
-                    frame, pos_est, P, l_motor_speed, r_motor_speed, pos_meas
+                    frame, pos_est, P, r_motor_speed, l_motor_speed, pos_meas, dt=0.05
                 )
-                # print('motors\' speed',l_motor_speed, r_motor_speed)
-                # TODO : suivre le chemin
-                traj = Trajectory(path_real)
-                command = controller.compute(pos_est, traj)
+                command = controller.compute(
+                    (pos_est[0] * 1e-3, pos_est[1] * 1e-3, pos_est[2]), traj
+                )
 
-                if command.finished == True:
+                if command.finished:
                     state = "DONE"
-                    pass
-                
+
                 v, omega = drive.clamp_twist(command.v, command.omega)
                 print(v, omega)
                 vl, vr = drive.wheel_speeds(v, omega)
