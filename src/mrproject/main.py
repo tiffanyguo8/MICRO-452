@@ -14,38 +14,38 @@ from mrproject.thymio_control import Trajectory, PurePursuitController
 from mrproject.thymio_control import DifferentialDrive
 
 def test() -> None:
-    # vision.video_hough_circles()
+    vision.video_hough_circles()
     # vision.video_detect_aruco()
 
-    image = cv2.imread("/Users/tiffyg/Downloads/IMG_2404.png")
+    # image = cv2.imread("/Users/tiffyg/Downloads/IMG_2404.png")
     
-    cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
-    if not cap.isOpened():
-        print("Cannot open camera")
-        exit()
+    # cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
+    # if not cap.isOpened():
+    #     print("Cannot open camera")
+    #     exit()
 
-    while True:
-        ret, frame = cap.read()
-        grid, goal, thymio, _ = vision.get_occupancy_grid(frame, 1)
-        if grid is not None:
-            grid = np.flipud(grid)
-            img = np.where(grid == -1, 0, 255).astype(np.uint8)
-            img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
-            if goal is not None:
-                cv2.circle(img, (int(goal[1]), int(goal[0])), 5, (0, 255, 0), -1)      # green
+    # while True:
+    #     ret, frame = cap.read()
+    #     grid, goal, thymio, _ = vision.get_occupancy_grid(frame, 1)
+    #     if grid is not None:
+    #         grid = np.flipud(grid)
+    #         img = np.where(grid == -1, 0, 255).astype(np.uint8)
+    #         img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+    #         if goal is not None:
+    #             cv2.circle(img, (int(goal[1]), int(goal[0])), 5, (0, 255, 0), -1)      # green
 
-            if thymio is not None:
-                cv2.circle(img, (int(thymio[1]), int(thymio[0])), 5, (0, 0, 255), -1)  # red
+    #         if thymio is not None:
+    #             cv2.circle(img, (int(thymio[1]), int(thymio[0])), 5, (0, 0, 255), -1)  # red
 
-            cv2.imshow("occupancy grid", img)
-        else:
-            cv2.imshow("camera image", frame)
+    #         cv2.imshow("occupancy grid", img)
+    #     else:
+    #         cv2.imshow("camera image", frame)
 
-        if cv2.waitKey(1) == ord('x'):
-                    break
+    #     if cv2.waitKey(1) == ord('x'):
+    #                 break
         
-    cap.release()
-    cv2.destroyAllWindows()
+    # cap.release()
+    # cv2.destroyAllWindows()
 
     # vision.video_hough_circles()
     # vision.video_detect_aruco()
@@ -84,7 +84,8 @@ async def main_nav() -> None:
         # pos_est = None
         # P = np.diag([1.0, 1.0, 0.001])
         Map = None
-        path = None
+        path_real = None
+        path_cells = None
 
         #controller initialisation & magic number
         controller = PurePursuitController()
@@ -92,10 +93,10 @@ async def main_nav() -> None:
         drive = DifferentialDrive()
         #Lwheel = 0.093 #m
         #rwheel = 0.043/2 #m
-        step = 0
-        # while True:
-        while step < 10:
-            step+=1
+        # step = 0
+        while True:
+        # while step < 10:
+        #     step+=1
             ret, frame = cap.read()
             if not ret:
                 print("Cannot capture image. Exiting")
@@ -124,10 +125,11 @@ async def main_nav() -> None:
                 print("map[S] =", Map[S], " map[G] =", Map[G])   # both should be 0
                 print("free neighbours of S:", int((Map[max(S[0]-1,0):S[0]+2, max(S[1]-1,0):S[1]+2] == 0).sum()))
                 print("circles:", vision.hough_circles(frame))
-                path, map_grid = navigation.nav(Map, S, G, resolution) 
+                path_cells, path_real, map_grid = navigation.nav(Map, S, G, resolution) 
                 print('path computed !')
                 # navigation.display_map(map_grid, path, SearchStart[:-1], SearchGoal, None)
-                state = "MOVE" if path else "ERROR"
+                navigation.display_path_only(Map, path_cells, S, G, S)
+                state = "MOVE" if path_real else "ERROR"
 
             elif state == "MOVE":
                 # print("current state : MOVE")
@@ -144,7 +146,7 @@ async def main_nav() -> None:
                 )
                 # print('motors\' speed',l_motor_speed, r_motor_speed)
                 # TODO : suivre le chemin
-                traj = Trajectory(path)
+                traj = Trajectory(path_real)
                 command = controller.compute(pos_est, traj)
 
                 if command.finished == True:
@@ -152,6 +154,7 @@ async def main_nav() -> None:
                     pass
                 
                 v, omega = drive.clamp_twist(command.v, command.omega)
+                print(v, omega)
                 vl, vr = drive.wheel_speeds(v, omega)
                 print(vl, vr)
                 await node.set_variables({

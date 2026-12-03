@@ -2,6 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 from heapq import heappush, heappop # used if you want to use heap queue for priority queue (easier to implement) but not compulsory
+import cv2
 
 def display_map(map_grid, path, start, goal, explored):
 
@@ -140,7 +141,7 @@ def grid_to_world(path, resolution, origin_x, origin_y):
 
 
 def nav(map_grid, S, G, resolution):
-    display_map(map_grid, [], S, G, [])
+    # display_map(map_grid, [], S, G, [])
 
     path, explored, operation_count = grid_search_oct(map_grid, S, G)
 
@@ -148,11 +149,54 @@ def nav(map_grid, S, G, resolution):
         print("Path length =", len(path)-1, "\n", path)
         # print("Length explored:", len(explored))
         # display_map(map_grid, path, S, G, explored)
-        display_map(map_grid, path, S, G, [])
+        # display_map(map_grid, path, S, G, [])
         waypoints = grid_to_world(path, resolution, 0, 0)
     else:
         waypoints = []
         print("No path found with A*")
     print('waypoints : ', waypoints)
-    return waypoints, map_grid
+    return path, waypoints, map_grid
     
+
+def display_path_only(map_grid, path, start, goal, thymio=None):
+
+    # Fond blanc et obstacles noirs
+    img = np.where(map_grid == -1, 0, 255).astype(np.uint8)
+
+    # Conversion en image couleur
+    img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+
+    # Affichage du chemin A*
+    if path is not None and len(path) > 0:
+        print('path 0 : ',path[0], np.shape(path), path)
+        points = np.array(
+            [[col, row] for row, col in path],
+            dtype=np.int32
+        ).reshape((-1, 1, 2))
+
+        cv2.polylines(
+            img, [points], False, (255, 0, 0), 2
+        )
+
+    # Départ
+    if start is not None:
+        cv2.circle(
+            img, (int(start[1]), int(start[0])),
+            5, (0, 0, 255), -1
+        )
+
+    # Arrivée
+    if goal is not None:
+        cv2.circle(
+            img, (int(goal[1]), int(goal[0])),
+            5, (0, 255, 0), -1
+        )
+
+    # Position actuelle du Thymio
+    if thymio is not None:
+        cv2.circle(
+            img, (int(thymio[1]), int(thymio[0])),
+            5, (0, 165, 255), -1
+        )
+
+    cv2.imshow("Navigation path", img)
