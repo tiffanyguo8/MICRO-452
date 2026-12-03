@@ -10,7 +10,7 @@ def update_estim(frame, pos_est, P, l_motor_speed, r_motor_speed, pos_meas=None,
     """
     Update robot state estimation using vision and odometry
     """
-    print(pos_meas)
+    print('pos_meas ', pos_meas)
     # x_old, y_old, heading_old = old_cam_meas
     # print('', x_old, y_old)
 

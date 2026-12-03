@@ -117,7 +117,7 @@ async def main_nav() -> None:
 
             if state == "INIT":
                 print('current state : INIT')
-                Map, SearchGoal, SearchStart, detected = vision.get_occupancy_grid(frame, 0)
+                Map, SearchGoal, SearchStart, detected = vision.get_occupancy_grid(frame, 1)
                 if Map is None or SearchStart is None or SearchGoal is None:
                     print("INIT: marqueurs 0/1/2/3, 8 ou 28 non detectes")
                     state = "ERROR"
@@ -138,7 +138,7 @@ async def main_nav() -> None:
                 path_cells, path_real, map_grid = navigation.nav(Map, S, G, resolution) 
                 print('path computed !')
                 # navigation.display_map(map_grid, path, SearchStart[:-1], SearchGoal, None)
-                navigation.display_path_only(Map, path_cells, S, G, S)
+                #navigation.display_path_only(Map, path_cells, S, G, S)
                 if path_real and len(path_real) >= 2:
                     traj = Trajectory(np.asarray(path_real) * PX_TO_MM * 1e-3)
                     controller.reset()
@@ -151,6 +151,7 @@ async def main_nav() -> None:
                 pos_meas = None
                 if t_step%4==0:
                     _, _, thymio_cell, _ = vision.get_occupancy_grid(frame, 0)
+                    navigation.display_path_only(Map, path_cells, S, G, thymio_cell)
                     if thymio_cell is not None:
                         pos_meas = cells_to_mm(*thymio_cell)
                 t_step+=1
