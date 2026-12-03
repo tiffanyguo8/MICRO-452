@@ -27,7 +27,7 @@ def aseba_to_mm_s(unit):
     return float(unit) * 0.4
 
 def test() -> None:
-    vision.video_hough_circles()
+    vision_bis.video_hough_circles()
     # vision.video_detect_aruco()
 
     # image = cv2.imread("/Users/tiffyg/Downloads/IMG_2404.png")
