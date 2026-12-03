@@ -17,36 +17,38 @@ def test() -> None:
     # vision.video_hough_circles()
     # vision.video_detect_aruco()
 
-    # image = cv2.imread("/Users/tiffyg/Downloads/IMG_2404.png")
+    image = cv2.imread("/Users/tiffyg/Downloads/IMG_2404.png")
     
-    # while True:
-    #     cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
-    #     if not cap.isOpened():
-    #         print("Cannot open camera")
-    #         exit()
+    cap = cv2.VideoCapture(0)  # Use cv2.CAP_DSHOW for Windows to avoid warning messages
+    if not cap.isOpened():
+        print("Cannot open camera")
+        exit()
 
-    #     ret, frame = cap.read()
-    #     grid, goal, thymio, _ = vision.get_occupancy_grid(frame, 1)
-    #     if grid is not None:
-    #         img = np.where(grid == -1, 0, 255).astype(np.uint8)
-    #         img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
-    #         if goal is not None:
-    #             cv2.circle(img, (int(goal[1]), int(goal[0])), 5, (0, 255, 0), -1)      # green
+    while True:
+        ret, frame = cap.read()
+        grid, goal, thymio, _ = vision.get_occupancy_grid(frame, 1)
+        if grid is not None:
+            grid = np.flipud(grid)
+            img = np.where(grid == -1, 0, 255).astype(np.uint8)
+            img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+            if goal is not None:
+                cv2.circle(img, (int(goal[1]), int(goal[0])), 5, (0, 255, 0), -1)      # green
 
-    #         if thymio is not None:
-    #             cv2.circle(img, (int(thymio[1]), int(thymio[0])), 5, (0, 0, 255), -1)  # red
+            if thymio is not None:
+                cv2.circle(img, (int(thymio[1]), int(thymio[0])), 5, (0, 0, 255), -1)  # red
 
-    #         cv2.imshow("occupancy grid", img)
-    #     else:
-    #         cv2.imshow("camera image", frame)
+            cv2.imshow("occupancy grid", img)
+        else:
+            cv2.imshow("camera image", frame)
 
-    #     if cv2.waitKey(1) == ord('x'):
-    #                 break
+        if cv2.waitKey(1) == ord('x'):
+                    break
         
-    # cap.release()
-    # cv2.destroyAllWindows()
+    cap.release()
+    cv2.destroyAllWindows()
 
-    vision.video_hough_circles()
+    # vision.video_hough_circles()
+    # vision.video_detect_aruco()
 
 
 async def main_nav() -> None:
@@ -90,8 +92,10 @@ async def main_nav() -> None:
         drive = DifferentialDrive()
         #Lwheel = 0.093 #m
         #rwheel = 0.043/2 #m
-
-        while True:
+        step = 0
+        # while True:
+        while step < 10:
+            step+=1
             ret, frame = cap.read()
             if not ret:
                 print("Cannot capture image. Exiting")
@@ -101,29 +105,42 @@ async def main_nav() -> None:
                 print('current state : INIT')
                 Map, SearchGoal, SearchStart, detected = vision.get_occupancy_grid(frame, 0)
                 # print('search start', SearchStart)
-                x, y, heading = vision.detect_aruco(frame)
+                # x, y, heading = vision.detect_aruco(frame)
                 # print('occupancy innit')
-                old_cam_meas = (x, y, heading)
+                # old_cam_meas = SearchStart
                 # pos_est = np.array([SearchStart[0], SearchStart[1], SearchStart[2]])
-                pos_est = np.array([x, y, heading])
+                pos_est = np.array([*SearchStart])
                 P = np.diag([1.0, 1.0, 0.001])
                 # print('pos_est : ', pos_est)
+                t_step = 0
 
                 state = "PLAN"
 
             elif state == "PLAN":
                 print('current state : PLAN')
-                path, map_grid = navigation.nav(Map, SearchStart[:-1], SearchGoal, resolution) ### Why return heading ?
+                print(SearchGoal)
+                S, G = SearchStart[:-1], SearchGoal
+                print("grid shape", Map.shape, "S", S, "G", G)
+                print("map[S] =", Map[S], " map[G] =", Map[G])   # both should be 0
+                print("free neighbours of S:", int((Map[max(S[0]-1,0):S[0]+2, max(S[1]-1,0):S[1]+2] == 0).sum()))
+                print("circles:", vision.hough_circles(frame))
+                path, map_grid = navigation.nav(Map, S, G, resolution) 
                 print('path computed !')
                 # navigation.display_map(map_grid, path, SearchStart[:-1], SearchGoal, None)
                 state = "MOVE" if path else "ERROR"
 
             elif state == "MOVE":
-                print("current state : MOVE")
+                # print("current state : MOVE")
+                pos_meas = None
+                if t_step%4==0:
+                    _, _, pos_meas, _ = vision.get_occupancy_grid(frame, 0)
+                t_step+=1
                 l_motor_speed = node["motor.left.speed"]
                 r_motor_speed = node["motor.right.speed"]
+                print('motors speed : ', l_motor_speed, r_motor_speed)
+                print('pos_est : ', pos_est)
                 pos_est, P = localization.update_estim(
-                    frame, pos_est, P, l_motor_speed, r_motor_speed, old_cam_meas
+                    frame, pos_est, P, l_motor_speed, r_motor_speed, pos_meas
                 )
                 # print('motors\' speed',l_motor_speed, r_motor_speed)
                 # TODO : suivre le chemin
@@ -136,19 +153,20 @@ async def main_nav() -> None:
                 
                 v, omega = drive.clamp_twist(command.v, command.omega)
                 vl, vr = drive.wheel_speeds(v, omega)
-
+                print(vl, vr)
                 await node.set_variables({
                     "motor.left.target":  [drive.aseba_speed(vl)],
                     "motor.right.target": [drive.aseba_speed(vr)],
                 })
 
                 
-                
+            
 
             elif state == "REPLAN":
                 pass
 
             elif state == "DONE":
+                print('current state : DONE')
                 break
 
             elif state == "ERROR":
@@ -162,17 +180,21 @@ async def main_nav() -> None:
             await client.sleep(0.05)
 
     finally:
+        print('entered finally block')
         try:
             await node.set_variables({"motor.left.target": [0],
                                       "motor.right.target": [0]})
+            print('speed reset')
         except Exception as e:
             print("Impossible d'arrêter les moteurs :", e)
         try:
             await node.unlock()
+            print('node unlocked')
         except Exception as e:
             print("Impossible de unlock :", e)
         if cap is not None:
             cap.release()
+            print('cap released')
         cv2.destroyAllWindows()
 
 

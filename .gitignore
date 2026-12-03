@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+.DS_Store
+src/mrproject/Figure_1.png
+src/mrproject/test.ipynb

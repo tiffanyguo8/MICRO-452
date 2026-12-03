@@ -44,7 +44,9 @@ def video_detect_aruco() -> None:
             bottomLeft = (int(bl[0]), int(bl[1]))
             topLeft = (int(tl[0]), int(tl[1]))
 
-            markerID = int(id[0])
+            print(id[0])
+
+            # markerID = int(id[0])
 
             # draw the bounding box of the ArUCo detection
             cv2.line(frame, topLeft, topRight, (0, 255, 0), 2)
@@ -56,9 +58,9 @@ def video_detect_aruco() -> None:
             cY = int((topLeft[1] + bottomRight[1]) / 2.0)
             cv2.circle(frame, (cX, cY), 4, (0, 0, 255), -1)
             # draw the ArUco marker ID on the image
-            cv2.putText(frame, str(markerID),
-                (topLeft[0], topLeft[1] - 15), cv2.FONT_HERSHEY_SIMPLEX,
-                0.5, (0, 255, 0), 2)
+            # cv2.putText(frame, str(markerID),
+            #     (topLeft[0], topLeft[1] - 15), cv2.FONT_HERSHEY_SIMPLEX,
+            #     0.5, (0, 255, 0), 2)
             #label coordinates of center of aruco
             cv2.putText(frame, str(cX) + ", " + str(h-cY),
                 (cX, cY), cv2.FONT_HERSHEY_SIMPLEX,
@@ -84,7 +86,7 @@ def video_detect_aruco() -> None:
             (1000, 120), cv2.FONT_HERSHEY_SIMPLEX,
             3, (0, 255, 0), 2)
             
-            print("[INFO] ArUco marker ID: {}".format(markerID))
+            # print("[INFO] ArUco marker ID: {}".format(markerID))
 
         cv2.imshow("webcam", frame)
 
@@ -143,7 +145,7 @@ def video_hough_circles() -> None:
         image = cv2.medianBlur(frame,5)
         cimg = cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
 
-        circles = cv2.HoughCircles(cimg,cv2.HOUGH_GRADIENT,1,100, param1=50,param2=30,minRadius=40,maxRadius=200)
+        circles = cv2.HoughCircles(cimg,cv2.HOUGH_GRADIENT,1,100, param1=80,param2=40,minRadius=40,maxRadius=200)
         # min and max radius determined by experimentation
         # print(circles[:, 2].min())
 
@@ -173,7 +175,7 @@ def hough_circles(image) -> list[int]:
     image = cv2.medianBlur(image, 5)
     cimg = cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
 
-    circles = cv2.HoughCircles(cimg,cv2.HOUGH_GRADIENT,1,100, param1=50,param2=30,minRadius=40,maxRadius=200)
+    circles = cv2.HoughCircles(cimg,cv2.HOUGH_GRADIENT,1,100, param1=70,param2=40,minRadius=40,maxRadius=200)
 
     if circles is not None:
         circles = circles[0]
@@ -229,28 +231,28 @@ def get_occupancy_grid(image, clearance= 1) ->tuple[np.ndarray, list[list[int]]]
             (tl, tr, br, bl) = pts
             br_cX = int((tl[0] + br[0]) / 2.0)
             br_cY = int((tl[1] + br[1]) / 2.0)
-            br_cY = h - br_cY
+            # br_cY = h - br_cY
 
             idx = list(id.flatten()).index(1)
             pts = corners[idx].reshape((4,2))
             (tl, tr, br, bl) = pts
             bl_cX = int((tl[0] + br[0]) / 2.0)
             bl_cY = int((tl[1] + br[1]) / 2.0)
-            bl_cY = h - bl_cY
+            # bl_cY = h - bl_cY
 
             idx = list(id.flatten()).index(2)
             pts = corners[idx].reshape((4,2))
             (tl, tr, br, bl) = pts
             tl_cX = int((tl[0] + br[0]) / 2.0)
             tl_cY = int((tl[1] + br[1]) / 2.0)
-            tl_cY = h - tl_cY
+            # tl_cY = h - tl_cY
 
             idx = list(id.flatten()).index(3)
             pts = corners[idx].reshape((4,2))
             (tl, tr, br, bl) = pts
             tr_cX = int((tl[0] + br[0]) / 2.0)
             tr_cY = int((tl[1] + br[1]) / 2.0)
-            tr_cY = h - tr_cY
+            # tr_cY = h - tr_cY
         except:
             return None, None, None, False
 
@@ -282,6 +284,7 @@ def get_occupancy_grid(image, clearance= 1) ->tuple[np.ndarray, list[list[int]]]
 
     # set all coordinates outside of aruco corners to -1
     pts = np.array([[tl_cX, h - tl_cY], [tr_cX, h - tr_cY], [br_cX, h - br_cY], [bl_cX, h - bl_cY]], dtype=np.int32)
+    
     region = np.zeros((h, w), dtype=np.uint8)
     cv2.fillPoly(region, [pts], 1)   # inside rectangle = 1
     mask |= (region == 0)            # add everything outside the rectangle to the circles
@@ -291,6 +294,9 @@ def get_occupancy_grid(image, clearance= 1) ->tuple[np.ndarray, list[list[int]]]
     # reduce resolution for A*
     fraction = grid.reshape(h//10, 10, w//10, 10).mean(axis=(1, 3))
     reduced_grid = np.where(fraction >= 0.5, -1, 0).astype(np.int8)
+
+    # flip grid to use bottom left as 0, 0
+    # reduced_grid = np.flipud(reduced_grid)
 
     # uncomment this if you want to save a photo of the occupancy grid, and change the save address
     # img = np.where(reduced_grid == -1, 0, 255).astype(np.uint8)   # obstacle = black, free = white

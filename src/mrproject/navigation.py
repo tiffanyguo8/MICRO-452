@@ -65,12 +65,12 @@ def grid_search_oct(map_grid, S, G):
     explored = set()    # to keep track of explored cells
     operation_count = 0 # to count the number of operations
     open_set = [(heuristic_oct(S, G), 0, S)]  # priority queue for A* (f_cost, g_cost, position)
-        
+    print(G)
     while open_set: # G goal is unmarked
         current_f_cost, current_g_cost, current_pos = heappop(open_set)
 
         explored.add(current_pos)
-        
+        # print(current_pos, G)
         if current_pos == G: # if G goal is marked
             print('break')
             break
@@ -113,6 +113,8 @@ def grid_search_oct(map_grid, S, G):
                         heappush(open_set, (f_cost, tentative_g_cost, neighbor))
                         
     # Reconstruct path
+    # print(came_from)
+    print(current_pos, G)
     if current_pos == G:
         path = []
         while current_pos != S:
@@ -138,18 +140,19 @@ def grid_to_world(path, resolution, origin_x, origin_y):
 
 
 def nav(map_grid, S, G, resolution):
-    #display_map(map_grid, [], S, G, [])
+    display_map(map_grid, [], S, G, [])
 
     path, explored, operation_count = grid_search_oct(map_grid, S, G)
 
     if path :
         print("Path length =", len(path)-1, "\n", path)
         # print("Length explored:", len(explored))
-        display_map(map_grid, path, S, G, explored)
+        # display_map(map_grid, path, S, G, explored)
+        display_map(map_grid, path, S, G, [])
         waypoints = grid_to_world(path, resolution, 0, 0)
     else:
         waypoints = []
         print("No path found with A*")
-
+    print('waypoints : ', waypoints)
     return waypoints, map_grid
     
