@@ -158,7 +158,7 @@ def nav(map_grid, S, G, resolution):
     return path, waypoints, map_grid
     
 
-def display_path_only(map_grid, path, start, goal, thymio=None):
+def display_path_only(map_grid, path, positions, start, goal, thymio=None):
 
     # Fond blanc et obstacles noirs
     img = np.where(map_grid == -1, 0, 255).astype(np.uint8)
@@ -177,6 +177,14 @@ def display_path_only(map_grid, path, start, goal, thymio=None):
         cv2.polylines(
             img, [points], False, (255, 0, 0), 2
         )
+
+    if positions is not None and len(positions) > 1:
+        # points = np.asarray(positions, dtype=np.int32)   # shape (N, 2): x=col, y=row
+        points = np.array(
+            [[col, row] for row, col in positions],
+            dtype=np.int32
+        ).reshape((-1, 1, 2))
+        cv2.polylines(img, [points], False, (0, 165, 255), 2)
 
     # Départ
     if start is not None:

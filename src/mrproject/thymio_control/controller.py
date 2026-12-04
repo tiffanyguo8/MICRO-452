@@ -34,10 +34,10 @@ class PurePursuitConfig:
     max_lookahead: float = 0.45
     """Borne haute de la distance de visée adaptative."""
 
-    lookahead_gain: float = 1.5
+    lookahead_gain: float = 2.0 #1.5
     """``lookahead = gain * v + min_lookahead``, en secondes."""
 
-    max_linear_speed: float = 0.12
+    max_linear_speed: float = 0.12 #0.05
     """Vitesse linéaire de croisière, en m/s."""
 
     min_linear_speed: float = 0.02
@@ -49,7 +49,7 @@ class PurePursuitConfig:
     slowdown_radius: float = 0.20
     """Distance à l'arrivée sous laquelle on décélère, en mètres."""
 
-    curvature_slowdown: float = 0.6
+    curvature_slowdown: float = 0.45 #0.6
     """Ralentissement en virage : ``v / (1 + k * |kappa|)``."""
 
     goal_tolerance: float = 0.03
@@ -58,10 +58,10 @@ class PurePursuitConfig:
     heading_tolerance: float = 0.20
     """Tolérance de cap à l'arrivée, en radians."""
 
-    projection_back: float = 0.30
+    projection_back: float = 0.10# 0.30
     """Fenêtre de recherche arrière pour la projection, en mètres."""
 
-    projection_ahead: float = 0.60
+    projection_ahead: float = 0.30 #0.60
     """Fenêtre de recherche avant pour la projection, en mètres."""
 
 
