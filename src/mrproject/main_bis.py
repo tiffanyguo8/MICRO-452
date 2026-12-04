@@ -6,7 +6,7 @@ from mrproject import vision_bis
 from mrproject import navigation
 from mrproject import kalman
 from mrproject import localization
-from avoidance_bis import sensors_val, avoid_obstacle
+from avoidance_bis import *
 from tdmclient import ClientAsync, aw
 from tdmclient.clientasync import NodeLockError
 import os, sys
@@ -77,11 +77,13 @@ async def main_nav_bis() -> None:
     client = ClientAsync()
     global node
     node = aw(client.wait_for_node())
+    # await node.lock()
+    # await node.wait_for_variables()
+    # await node.watch(variables=True)
     aw(node.lock())
     aw(node.wait_for_variables({"motor.right.speed"}))
     aw(node.wait_for_variables({"motor.left.speed"}))
-    aw(node.wait_for_variables({"prox.horizontal"}))
-    print('prox ok')
+    # aw(node.wait_for_variables({"prox.horizontal"}))
     aw(node.watch(variables=True))
     print('robot connected')
     
@@ -131,7 +133,6 @@ async def main_nav_bis() -> None:
 
             if state == "INIT":
                 positions = []
-                obstacle = False
                 print('current state : INIT')
                 while img_detected is False or len(markers)<6:
                     ret, frame = cap.read()
@@ -169,28 +170,35 @@ async def main_nav_bis() -> None:
                     controller.reset()
                     old_t = time.monotonic()
                     state = "MOVE"
-                    print(state)
                 else:
                     state = "ERROR"
-                    print(state)
 
             elif state == "MOVE":
+                t1 = time.monotonic()
+                proximity, obstacle = sensors_val(node)
+                t2 = time.monotonic()
+                print(t2 - t1)
                 positions.append(mm_to_cells(*pos_est)[:-1])
+                # print("current state : MOVE")
                 pos_meas = None
                 if t_step%4==0:
                     markers, img_detected= vision_bis.detect_markers(frame)
                     thymio_cell, thymio_detected = vision_bis.get_thymio_position(markers)
-                    
+                    # print(thymio_cell)
+                    # if not img_detected:
+                    #     state = "LOCAL_NAV"
+                    #     print('')
+                    #     continue
                     if not thymio_detected and img_detected:
-                        await node.set_variables({    
-                        "motor.left.target":  [drive.aseba_speed(0)],
+                        await node.set_variables({
+                            "motor.left.target":  [drive.aseba_speed(0)],
                         "motor.right.target": [drive.aseba_speed(0)],
                         })
                         state = "KIDNAPPING"
                         continue
-
+                    # navigation.display_path_only(Map, path_cells, S, G, thymio_cell[:-1])
                     navigation.display_path_only(Map, path_cells, positions , S, G, mm_to_cells(*pos_est))
-
+                    # navigation.display_path_only(Map, path_cells, S, G, pos_est)
                     if thymio_cell is not None:
                         pos_meas = cells_to_mm(*thymio_cell)
                 t_step+=1
@@ -201,55 +209,62 @@ async def main_nav_bis() -> None:
                 curr_t = time.monotonic()
                 dt = curr_t - old_t
                 old_t = curr_t
-                # print('dt : ', dt)
+                print('dt : ', dt)
                 pos_est, P = localization.update_estim(
                     pos_est, P, r_motor_speed, l_motor_speed, pos_meas, dt=dt
                 )
+
+                if obstacle:
+                    print('obstacle')
+                    state = 'AVOIDANCE'
+                    continue
+
+                else:
+                    command = controller.compute(
+                        (pos_est[0] * 1e-3, pos_est[1] * 1e-3, pos_est[2]), traj
+                    )
+
+                    if command.finished:
+                        state = "DONE"
+
+                    v, omega = drive.clamp_twist(command.v, command.omega)
+                    # print(v, omega)
+                    vl, vr = drive.wheel_speeds(v, omega)
+                    # print(vl, vr)
+                    await node.set_variables({
+                        "motor.left.target":  [drive.aseba_speed(vl)],
+                        "motor.right.target": [drive.aseba_speed(vr)],
+                    })
+
                 
-                # proximity, obstacle = sensors_val(node)
-
-                # if obstacle:
-                #     state = 'OBSTACLE_AVOIDANCE'
-                #     continue
-                # else :    
-                command = controller.compute(
-                    (pos_est[0] * 1e-3, pos_est[1] * 1e-3, pos_est[2]), traj
-                )
-
-                if command.finished:
-                    state = "DONE"
-
-                v, omega = drive.clamp_twist(command.v, command.omega)
-                # print(v, omega)
-                vl, vr = drive.wheel_speeds(v, omega)
-                # print('speeds : ', vl, vr)
-                await node.set_variables({
-                    "motor.left.target":  [drive.aseba_speed(vl)],
-                    "motor.right.target": [drive.aseba_speed(vr)],
-                })
-
-                
-            
-
             elif state == "KIDNAPPING":
                 print('current state : KIDNAPPING')
                 while not thymio_detected:
                     ret, frame = cap.read()
                     markers, img_detected = vision_bis.detect_markers(frame)
+                    t_step2 = 0
+                    if t_step2 % 4 == 0:
+                        t_step2 += 1
+                        navigation.display_path_only(Map, path_cells, positions , S, G, mm_to_cells(*pos_est))
                     thymio_cell, thymio_detected = vision_bis.get_thymio_position(markers)
                     await client.sleep(0.1)
                 state = "INIT"
                 continue
 
-            # elif state == 'OBSTACLE_AVOIDANCE':
-            #     print(state)
-            #     l_speed, r_speed = avoid_obstacle(proximity, l_motor_speed, r_motor_speed)
-            #     await node.set_variables({
-            #             "motor.left.target":  [drive.aseba_speed(l_speed)],
-            #             "motor.right.target": [drive.aseba_speed(r_speed)],
-            #         })
-            #     state = 'MOVE'
-            #     continue
+            elif state == "AVOIDANCE":
+                print('current state : AVOIDANCE')
+                # await node.set_variables({
+                #         "motor.left.target":  [0],
+                #         "motor.right.target": [0],
+                #     })
+                vl, vr = avoid_obstacle(proximity, l_motor_speed, r_motor_speed)
+                print('speed :', vl, vr)
+                await node.set_variables({
+                        "motor.left.target":  [drive.aseba_speed(vl)],
+                        "motor.right.target": [drive.aseba_speed(vr)],
+                    })
+                state = "MOVE"
+                continue
 
             elif state == "DONE":
                 print('current state : DONE')
@@ -263,7 +278,7 @@ async def main_nav_bis() -> None:
             if cv2.waitKey(1) == ord('x'):
                 break
 
-            await client.sleep(0.05)
+            #await client.sleep(0.05)
 
     finally:
         print('entered finally block')
