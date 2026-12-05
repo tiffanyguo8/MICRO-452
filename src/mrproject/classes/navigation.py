@@ -114,8 +114,6 @@ def grid_search_oct(map_grid, S, G):
                         heappush(open_set, (f_cost, tentative_g_cost, neighbor))
                         
     # Reconstruct path
-    # print(came_from)
-    print(current_pos, G)
     if current_pos == G:
         path = []
         while current_pos != S:
@@ -141,20 +139,15 @@ def grid_to_world(path, resolution, origin_x, origin_y):
 
 
 def nav(map_grid, S, G, resolution):
-    # display_map(map_grid, [], S, G, [])
 
-    path, explored, operation_count = grid_search_oct(map_grid, S, G)
+    path, explored, operation_count = grid_search_oct(map_grid, S, G) ### what is explored and operation_count ?
 
     if path :
         print("Path length =", len(path)-1, "\n", path)
-        # print("Length explored:", len(explored))
-        # display_map(map_grid, path, S, G, explored)
-        # display_map(map_grid, path, S, G, [])
         waypoints = grid_to_world(path, resolution, 0, 0)
     else:
         waypoints = []
         print("No path found with A*")
-    print('waypoints : ', waypoints)
     return path, waypoints, map_grid
     
 
@@ -208,3 +201,4 @@ def display_path_only(map_grid, path, positions, start, goal, thymio=None):
         )
 
     cv2.imshow("Navigation path", img)
+    return img
