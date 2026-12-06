@@ -11,7 +11,7 @@ def heuristic(a, b):
     return max(dx, dy) + (np.sqrt(2) - 1) * min(dx, dy)
 
 
-def grid_search_oct(map_grid, S, G):
+def grid_search(map_grid, S, G):
     
     came_from = {}     
     g_costs = {S: 0}    
@@ -80,7 +80,7 @@ def grid_to_world(path, resolution, origin_x, origin_y):
 
 def nav(map_grid, S, G, resolution):
 
-    path, explored = grid_search_oct(map_grid, S, G)
+    path, explored = grid_search(map_grid, S, G)
 
     if path :
         print("Path length =", len(path)-1, "\n", path)
