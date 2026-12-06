@@ -62,25 +62,10 @@ class Trajectory:
             [[0.0], np.cumsum(self._segment_lengths)]
         )
 
-    # @property
-    # def points(self) -> Vec2Array:
-    #     """Points de la polyligne, forme '(N, 2)'."""
-    #     return self._points
-
-    # @property
-    # def cumulative(self) -> Vec2Array:
-    #     """Abscisse curviligne cumulée à chaque sommet, forme '(N,)'."""
-    #     return self._cumulative
-
     @property
     def length(self) -> float:
         # Longueur totale du chemin, en mètres.
         return float(self._cumulative[-1])
-
-    # @property
-    # def start(self) -> Vec2:
-    #     """Point de départ."""
-    #     return self._points[0].copy()
 
     @property
     def end(self) -> Vec2:
@@ -115,37 +100,6 @@ class Trajectory:
     def lookahead_point(self, s: float, lookahead: float) -> Vec2:
         # Point situé 'lookahead' mètres plus loin que 's'.
         return self.point_at(s + max(lookahead, 0.0))
-
-    # def resample(self, step: float) -> "Trajectory":
-    #     # Ré-échantillonne la trajectoire à pas d'arc constant."""
-    #     if step <= 0:
-    #         raise ValueError("step doit être strictement positif")
-    #     count = max(int(np.ceil(self.length / step)), 1)
-    #     s_values = np.linspace(0.0, self.length, count + 1)
-    #     return Trajectory(np.array([self.point_at(s) for s in s_values]))
-
-    # def smoothed(self, window: int = 5) -> "Trajectory":
-    #     # Lisse la polyligne par moyenne glissante (extrémités conservées).
-
-    #     # Utile pour adoucir les angles droits d'une sortie A* sur grille, au prix
-    #     # d'un léger rabotage des virages : à n'utiliser que si la marge vis-à-vis
-    #     # des obstacles le permet.
-        
-    #     if window < 3:
-    #         return Trajectory(self._points.copy())
-    #     kernel = np.ones(window, dtype=float) / window
-    #     padded = np.pad(
-    #         self._points, ((window // 2, window // 2), (0, 0)), mode="edge"
-    #     )
-    #     smoothed = np.column_stack(
-    #         [
-    #             np.convolve(padded[:, 0], kernel, mode="valid"),
-    #             np.convolve(padded[:, 1], kernel, mode="valid"),
-    #         ]
-    #     )
-    #     smoothed[0] = self._points[0]
-    #     smoothed[-1] = self._points[-1]
-    #     return Trajectory(smoothed)
 
     def project(
         self,
@@ -186,21 +140,6 @@ class Trajectory:
             distance=float(dists[best]),
             segment=idx,
         )
-
-    # def cross_track_error(self, pose: Pose, *, s_hint: float | None = None) -> float:
-    #     """Erreur latérale signée : positive si le robot est à gauche du chemin."""
-    #     proj = self.project((pose[0], pose[1]), s_hint=s_hint)
-    #     tangent = self.heading_at(proj.s)
-    #     offset = np.array([pose[0], pose[1]]) - proj.point
-    #     # Produit vectoriel tangente x offset : > 0 => offset à gauche.
-    #     return float(
-    #         np.cos(tangent) * offset[1] - np.sin(tangent) * offset[0]
-    #     )
-
-    # def heading_error(self, pose: Pose, *, s_hint: float | None = None) -> float:
-    #     """Écart angulaire entre le cap du robot et la tangente du chemin."""
-    #     proj = self.project((pose[0], pose[1]), s_hint=s_hint)
-    #     return wrap_to_pi(pose[2] - self.heading_at(proj.s))
 
     def remaining(self, s: float) -> float:
         # Distance restante le long du chemin depuis l'abscisse 's'.

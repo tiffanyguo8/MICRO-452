@@ -80,18 +80,6 @@ class ControlCommand:
     finished: bool
     # Vrai lorsque le robot est arrivé et peut être arrêté.
 
-    # def as_dict(self) -> dict[str, float | bool]:
-    #     return {
-    #         "v": self.v,
-    #         "omega": self.omega,
-    #         "s": self.s,
-    #         "curvature": self.curvature,
-    #         "cross_track_error": self.cross_track_error,
-    #         "heading_error": self.heading_error,
-    #         "remaining": self.remaining,
-    #         "finished": self.finished,
-    #     }
-
 
 @dataclass
 class PurePursuitController:

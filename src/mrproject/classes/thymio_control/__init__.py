@@ -9,12 +9,9 @@ from .controller import ControlCommand, PurePursuitConfig, PurePursuitController
 from .geometry import (
     Pose,
     distance,
-    # normalize,
     rotation_matrix,
     to_local_frame,
-    # to_world_frame,
     wrap_to_pi,
-    # wrap_to_pi_array,
 )
 # from .kinematics import DifferentialDrive, integrate_unicycle
 from .kinematics import DifferentialDrive
@@ -29,13 +26,9 @@ __all__ = [
     "PurePursuitController",
     "Trajectory",
     "distance",
-    # "integrate_unicycle",
-    # "normalize",
     "rotation_matrix",
     "to_local_frame",
-    # "to_world_frame",
     "wrap_to_pi",
-    # "wrap_to_pi_array",
 ]
 
 __version__ = "0.1.0"
