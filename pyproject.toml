@@ -11,12 +11,12 @@ dependencies = [
     "cv2-enumerate-cameras>=1.4.0",
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",
-    "opencv-python>=5.1.0.95",
+    "opencv-contrib-python==4.10.0.84",
     "tdmclient>=0.1.21",
 ]
 
 [project.scripts]
-mrproject = "mrproject:main"
+mrproject = "mrproject:run"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
