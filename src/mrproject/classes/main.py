@@ -2,7 +2,7 @@ import numpy as np
 import cv2
 import time
 import classes.vision as vision
-import classes.navigation as navigation
+import classes.Navigation.navigation as navigation
 import classes.localization as localization
 from classes.avoidance_bis import *
 from tdmclient import ClientAsync, aw
@@ -87,7 +87,7 @@ async def main_nav_bis() -> None:
                 print('current state : INIT')
                 while img_detected is False or len(markers)<6:
                     ret, frame = cap.read()
-                    markers, img_detected = vision.get_corners(frame)
+                    markers, img_detected = vision.get_markers(frame)
                     print(len(markers))
                     Map, SearchGoal = vision.get_grid_and_goal(frame, markers, clearance=100)
                     await client.sleep(0.1)
@@ -132,7 +132,7 @@ async def main_nav_bis() -> None:
 
                 pos_meas = None
                 if t_step % 4 == 0:
-                    markers, img_detected= vision.get_corners(frame)
+                    markers, img_detected= vision.get_markers(frame)
                     thymio_cell, thymio_detected = vision.get_thymio_position(markers)
                     
                     if not thymio_detected and img_detected:
@@ -183,7 +183,7 @@ async def main_nav_bis() -> None:
                 print('current state : KIDNAPPING')
                 while not thymio_detected:
                     ret, frame = cap.read()
-                    markers, img_detected = vision.get_corners(frame)
+                    markers, img_detected = vision.get_markers(frame)
                     t_step2 = 0
                     if t_step2 % 4 == 0:
                         t_step2 += 1
@@ -217,7 +217,14 @@ async def main_nav_bis() -> None:
             display = frame.copy()
             if path_mask is not None:
                 m = path_mask > 0
-                display[m] = (display[m] * 0.5 + np.array([0, 0, 255]) * 0.5).astype(np.uint8)
+                display[m] = (display[m] * 0.5 + np.array([255, 0, 0]) * 0.5).astype(np.uint8)
+
+            if len(positions) > 1:
+                trail = np.zeros(frame.shape[:2], dtype=np.uint8)
+                pts = np.array([[(c + 0.5) * RES, (r + 0.5) * RES] for r, c in positions], dtype=np.int32)
+                cv2.polylines(trail, [pts], False, 255, RES)
+                m2 = trail > 0
+                display[m2] = (display[m2] * 0.5 + np.array([0, 255, 255]) * 0.5).astype(np.uint8)
 
             cv2.imshow("webcam", display)
             if cv2.waitKey(1) == ord('x'):

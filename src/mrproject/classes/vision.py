@@ -131,6 +131,7 @@ def detect_aruco(image) -> list[int]:
 
     return [cX, cY, heading]
 
+# shows a video stream with detected circle centers and circumferences marked
 def video_hough_circles() -> None:
     # open camera and create VideoCapture object
     cap = cv2.VideoCapture(0)
@@ -316,7 +317,9 @@ def get_occupancy_grid(image, clearance= 1) ->tuple[np.ndarray, list[list[int]]]
     
     return reduced_grid, goal_position, thymio_position, thymio_detected
 
-def get_corners(image): #retourne un dictionnaire avec les ids des markers et leurs coordonnées, et un booléen indiquant si des markers ont été détectés
+# input: image frame
+# output: dictionary of corner ArUco markers and a boolean which is true if all corners detected
+def get_markers(image): 
     corners, ids, rejected = detector.detectMarkers(image)
 
     markers = {}
@@ -337,6 +340,7 @@ def get_corners(image): #retourne un dictionnaire avec les ids des markers et le
 
     return markers, img_detected
 
+# input: image frame, list of markers detected
 def get_grid_and_goal(image, markers, clearance=0):
     # get pixel width and height of frame for setting hough circle parameters
         w = image.shape[1]
@@ -409,7 +413,9 @@ def get_grid_and_goal(image, markers, clearance=0):
         
         return reduced_grid, goal_position
 
-def get_thymio_position(markers): # renvoie la position de thymio et booléen de thymio_detected
+# input: list of marker IDs
+# output: (x, y, heading) of Thymio and a boolean which is True if Thymio is detected
+def get_thymio_position(markers): 
     if 28 not in markers:
         return None, False
 
