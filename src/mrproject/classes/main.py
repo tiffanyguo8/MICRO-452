@@ -66,6 +66,7 @@ async def main_nav_bis() -> None:
         img_detected = False
         thymio_detected = False
         markers = []
+        path_mask = None
 
         #controller initialisation & magic number
         controller = PurePursuitController()
@@ -108,11 +109,18 @@ async def main_nav_bis() -> None:
                 path_cells, path_real, map_grid = navigation.nav(Map, S, G, resolution) 
                 print('path computed !')
 
+                # add overlay to frame
+                path_mask = np.zeros(frame.shape[:2], dtype=np.uint8)
+                for x, y in path_real:
+                    cx, row = int(x / PX_TO_MM), int(-y / PX_TO_MM)
+                    cv2.rectangle(path_mask, (cx - 5, row - 5), (cx + 4, row + 4), 255, -1)
+
                 if path_real and len(path_real) >= 2:
                     traj = Trajectory(np.asarray(path_real) * PX_TO_MM * 1e-3)
                     controller.reset()
                     old_t = time.monotonic()
                     state = "MOVE"
+
                 else:
                     state = "ERROR"
 
@@ -206,11 +214,14 @@ async def main_nav_bis() -> None:
                 print("Error: No path found or other issue.")
                 break
 
-            cv2.imshow("webcam", frame)
+            display = frame.copy()
+            if path_mask is not None:
+                m = path_mask > 0
+                display[m] = (display[m] * 0.5 + np.array([0, 0, 255]) * 0.5).astype(np.uint8)
+
+            cv2.imshow("webcam", display)
             if cv2.waitKey(1) == ord('x'):
                 break
-
-            #await client.sleep(0.05)
 
     finally:
         print('entered finally block')
@@ -236,8 +247,8 @@ if __name__ == "__main__":
         asyncio.run(main_nav_bis())  
     except NodeLockError:  
         print("Verrou refusé : le robot est déjà utilisé par un autre client.")  
-    except KeyboardInterrupt:  
-        pass  
-    finally:  
-        print('finally')
-        os._exit(0)   # tue le thread réseau de tdmclient
+    except KeyboardInterrupt: 
+        pass 
+    finally: 
+        print('finally') 
+        os._exit(0)   # tue le thread réseau de tdmclient 
