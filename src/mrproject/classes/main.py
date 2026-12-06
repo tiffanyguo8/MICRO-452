@@ -1,20 +1,22 @@
 import numpy as np
 import cv2
 import time
-import vision_bis
-import navigation
-import kalman
-import localization
-from avoidance_bis import *
+import classes.vision as vision
+import classes.navigation as navigation
+import classes.localization as localization
+from classes.avoidance_bis import *
 from tdmclient import ClientAsync, aw
 from tdmclient.clientasync import NodeLockError
 import os, sys
 import asyncio
-from thymio_control import Trajectory, PurePursuitController
-from thymio_control import DifferentialDrive
+from classes.thymio_control import Trajectory, PurePursuitController
+from classes.thymio_control import DifferentialDrive
 
 PX_TO_MM = 1.0   # 1 px = 1 mm -> arene 1.92 x 1.08 m (a calibrer)
 RES = 10         # px par cellule de la grille
+
+def test():
+    vision.video_hough_circles()
 
 def cells_to_mm(row, col, heading):
     """(row, col) de la grille -> (x, y) monde en mm, y vers le haut."""
@@ -84,14 +86,14 @@ async def main_nav_bis() -> None:
                 print('current state : INIT')
                 while img_detected is False or len(markers)<6:
                     ret, frame = cap.read()
-                    markers, img_detected = vision_bis.detect_markers(frame)
+                    markers, img_detected = vision.get_corners(frame)
                     print(len(markers))
-                    Map, SearchGoal = vision_bis.get_grid_and_goal(frame, markers, clearance=100)
+                    Map, SearchGoal = vision.get_grid_and_goal(frame, markers, clearance=100)
                     await client.sleep(0.1)
                 if Map is None or SearchGoal is None:
                     print("INIT: marqueurs 0/1/2/3 ou 8 non detectes")
                     state = "ERROR"
-                SearchStart, _ = vision_bis.get_thymio_position(markers)
+                SearchStart, _ = vision.get_thymio_position(markers)
                 if SearchStart is None:
                     print("INIT: thymio non detecte")
                     state = "ERROR"
@@ -122,8 +124,8 @@ async def main_nav_bis() -> None:
 
                 pos_meas = None
                 if t_step % 4 == 0:
-                    markers, img_detected= vision_bis.detect_markers(frame)
-                    thymio_cell, thymio_detected = vision_bis.get_thymio_position(markers)
+                    markers, img_detected= vision.get_corners(frame)
+                    thymio_cell, thymio_detected = vision.get_thymio_position(markers)
                     
                     if not thymio_detected and img_detected:
                         await node.set_variables({
@@ -173,12 +175,12 @@ async def main_nav_bis() -> None:
                 print('current state : KIDNAPPING')
                 while not thymio_detected:
                     ret, frame = cap.read()
-                    markers, img_detected = vision_bis.detect_markers(frame)
+                    markers, img_detected = vision.get_corners(frame)
                     t_step2 = 0
                     if t_step2 % 4 == 0:
                         t_step2 += 1
                         _ = navigation.display_path_only(Map, path_cells, positions , S, G, mm_to_cells(*pos_est))
-                    thymio_cell, thymio_detected = vision_bis.get_thymio_position(markers)
+                    thymio_cell, thymio_detected = vision.get_thymio_position(markers)
                     await client.sleep(0.1)
                 state = "INIT"
                 continue
