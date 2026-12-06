@@ -1,6 +1,6 @@
-from mrproject.main import main_nav, test
-from mrproject.main_bis import main_nav_bis
-from mrproject.main_ter import main_nav_ter
+# from useless_classes.main import test
+from classes.main import main_nav_bis, test
+# from main_ter import main_nav_ter
 
 import asyncio
 
